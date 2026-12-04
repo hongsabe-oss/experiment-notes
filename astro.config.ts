@@ -7,6 +7,8 @@ import {
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
+import react from "@astrojs/react";
+import keystatic from "@keystatic/astro";
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark";
 import rehypeCallouts from "rehype-callouts";
 import {
@@ -31,6 +33,13 @@ const legacyPaths = new Set(
   legacyPostRedirects(readPublishedPosts()).map(r => r.from)
 );
 
+/**
+ * 관리 화면(/keystatic, B-20)은 서버 코드가 필요하다. 어댑터(B-03) 전에는 개발 서버에서만 켠다.
+ * 배포에 넣을 때는 KEYSTATIC_ADMIN=true (docs/keystatic.md, ADR-012).
+ */
+const adminEnabled =
+  process.argv.includes("dev") || process.env.KEYSTATIC_ADMIN === "true";
+
 export default defineConfig({
   site: config.site.url,
   integrations: [
@@ -54,6 +63,7 @@ export default defineConfig({
     // 옛 /posts/<slug> → 새 주소 301 표(dist/_redirects), B-08
     redirectsFile(),
     inlineTocDeprecation(),
+    ...(adminEnabled ? [react(), keystatic()] : []),
   ],
   i18n: {
     locales: [config.site.lang ?? "en"],
