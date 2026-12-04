@@ -29,6 +29,8 @@ function frontmatter(path: string) {
 
 let fail = 0;
 const originals = new Map<string, any>();
+const scraps = new Set<string>();
+const digests: { rel: string; items: string[] }[] = [];
 const files = walk(ROOT);
 for (const f of files) {
   const fm = frontmatter(f);
@@ -39,7 +41,14 @@ for (const f of files) {
   const rel = relative(ROOT, f).split(sep).join('/');
   if (!r.success) { fail++; console.log(`✗ ${rel}`); r.error.issues.forEach((i: any) => console.log(`   ${i.path.join('.')}: ${i.message}`)); continue; }
   console.log(`✓ ${rel}`);
-  if (!isDerived && fm.type === 'note') originals.set(basename(dirname(f)), r.data);
+  if (!isDerived && (fm.type === 'note' || fm.type === 'lab')) originals.set(basename(dirname(f)), r.data);
+  if (!isDerived && fm.type === 'scrap') scraps.add(basename(dirname(f)));
+  if (!isDerived && fm.type === 'digest') digests.push({ rel, items: r.data.items });
+}
+// 다이제스트가 싣는 스크랩이 실제로 있는지(B-07)
+for (const d of digests) {
+  const missing = d.items.filter((s: string) => !scraps.has(s));
+  if (missing.length) { fail++; console.log(`✗ ${d.rel}: items에 없는 스크랩 ${missing.join(', ')}`); }
 }
 // 파생본 최신 여부
 for (const f of files) {
