@@ -6,6 +6,13 @@ export interface UIStrings {
     about: string;
     archives: string;
     search: string;
+    /** 유형별 목록(B-16) */
+    notes: string;
+    lab: string;
+    scrap: string;
+    /** 카테고리 메뉴(B-16) */
+    categories: string;
+    all: string;
   };
   post: {
     publishedAt: string;

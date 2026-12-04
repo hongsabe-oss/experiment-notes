@@ -1,0 +1,189 @@
+---
+/**
+ * 목록 카드(B-16) — 화면 설계 "P1-2 카테고리·목록"의 글 카드.
+ * 위 띠: 카테고리 · 유형(띠 바탕은 카테고리 타일). 아래: 제목 · 요약 · 배지 2개 · 날짜·읽는 시간.
+ * 배지는 카드당 2개까지(규칙 3): 유형 + 성장 단계(실험은 진행 상태). 스크랩·다이제스트는 유형 하나.
+ * 카테고리·목록·전체 목록(B-17)이 같이 쓴다.
+ */
+import type { Post } from "@/utils/posts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { readingMinutes, shortDate } from "@/utils/entry";
+import { routes } from "@/data/routes";
+import {
+  CATEGORIES,
+  LAB_STATUSES,
+  STAGES,
+  TYPES,
+  type Category,
+} from "@/data/taxonomy";
+
+type Props = {
+  post: Post;
+  /** 목록 제목이 h1이면 카드 제목은 h2(기본). 카드 묶음 위에 h2가 또 있으면 3 */
+  level?: 2 | 3;
+  /** 카테고리 페이지에서는 띠의 카테고리를 링크로 만들지 않는다 */
+  linkCategory?: boolean;
+};
+
+const { post, level = 2, linkCategory = true } = Astro.props;
+const src = post.source.data;
+const category = post.data.category as Category;
+const cat = CATEGORIES[category];
+const type = TYPES[post.data.type];
+
+const second =
+  src.type === "lab"
+    ? LAB_STATUSES[src.status]
+    : src.type === "note"
+      ? STAGES[src.stage]
+      : null;
+const stageLabel = src.type === "lab" ? STAGES[src.stage].ko : null;
+
+const updated = post.data.modDatetime ?? post.data.pubDatetime;
+const minutes = readingMinutes(post.source.body);
+const Heading = `h${level}` as "h2" | "h3";
+const href = getPostUrl(post);
+---
+
+<article
+  class="list-card"
+  data-type={post.data.type}
+  data-category={category}
+  data-tags={post.data.tags.join(",")}
+  data-stage={src.type === "note" || src.type === "lab" ? src.stage : ""}
+>
+  <p class="list-card-strip" style={`--strip-bg: var(--${cat.tile})`}>
+    {
+      linkCategory ? (
+        <a href={routes.category(category)}>{cat.ko}</a>
+      ) : (
+        <span>{cat.ko}</span>
+      )
+    }
+    <span aria-hidden="true">·</span>
+    <span>{type.ko}</span>
+  </p>
+  <div class="list-card-body">
+    <Heading class="list-card-title">
+      <a href={href}>{post.data.title}</a>
+    </Heading>
+    <p class="list-card-summary">{post.data.description}</p>
+    {
+      src.type === "scrap" && (
+        <p class="list-card-source">
+          출처 {src.source.publisher}
+          <span class="list-card-pen">→ {src.comment}</span>
+        </p>
+      )
+    }
+    <div class="list-card-meta">
+      <span class="badge">{type.ko}</span>
+      {
+        second && (
+          <span
+            class="badge"
+            style={`--badge-bg: var(--${second.tile})`}
+            title={second.hint}
+          >
+            {second.ko}
+          </span>
+        )
+      }
+      <span class="list-card-date">
+        <time datetime={updated.toISOString()}
+          >{shortDate(updated, new Date())}</time
+        >
+        {post.data.modDatetime ? " 수정" : ""} · {minutes}분{
+          stageLabel && ` · ${stageLabel}`
+        }
+      </span>
+    </div>
+  </div>
+</article>
+
+<style>
+  .list-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-hard);
+  }
+  .list-card-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-block-end: var(--stroke) solid var(--ink);
+    background: var(--strip-bg, var(--surface));
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+    font-weight: 700;
+  }
+  .list-card-strip a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: calc(-1 * var(--space-2));
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .list-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  .list-card-title {
+    font-size: var(--fs-body-large);
+    line-height: 1.4;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .list-card-title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .list-card-title a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .list-card-summary,
+  .list-card-source {
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .list-card-pen {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--red-pen-deep);
+    font-family: var(--font-pen);
+    font-size: var(--fs-body-large);
+    line-height: var(--lh-pen-note);
+  }
+  :global([data-reading="easy"]) .list-card-pen {
+    color: var(--ink);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .list-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: auto;
+    padding-block-start: var(--space-2);
+  }
+  .list-card-date {
+    color: var(--muted);
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+</style>

@@ -1,0 +1,68 @@
+---
+/**
+ * 유형별 목록(B-16) — 노트 /notes · 실험실 /lab · 스크랩 /scrap · 다이제스트 /digest.
+ * 헤더 주 메뉴가 이 화면으로 온다. 거르기(카테고리·유형·태그)는 전체 목록(B-17)에서 한다.
+ * 에이전트 요약은 여기 넣지 않는다(규칙 9: /scrap/agent/에만).
+ */
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import CategoryNav from "./CategoryNav.astro";
+import ListHero from "./ListHero.astro";
+import EntryList from "./EntryList.astro";
+import { getPosts } from "@/utils/posts";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { TYPES, type TileToken } from "@/data/taxonomy";
+import config from "@/config";
+
+type ListType = "note" | "lab" | "scrap" | "digest";
+type Props = { type: ListType };
+
+const TILES: Record<ListType, TileToken> = {
+  note: "tile-butter",
+  lab: "tile-lavender",
+  scrap: "tile-peach",
+  digest: "tile-mint",
+};
+
+const { type } = Astro.props;
+const info = TYPES[type];
+const posts = getSortedPosts(await getPosts()).filter(
+  p => p.data.type === type
+);
+---
+
+<Layout
+  title={`${info.list} | ${config.site.title}`}
+  description={info.desc}
+  wide
+>
+  <Header />
+  <main id="main-content" class="app-layout list-page">
+    <CategoryNav />
+    <ListHero
+      title={info.list}
+      intro={info.desc}
+      tile={TILES[type]}
+      count={posts.length}
+    />
+    <section aria-labelledby="list-title">
+      <h2 id="list-title" class="sr-only">{info.list} 목록</h2>
+      <EntryList posts={posts} level={3} label={info.list}>
+        <Fragment slot="empty">
+          <p>아직 글이 없어요. 곧 채워 둘게요.</p>
+        </Fragment>
+      </EntryList>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .list-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block: var(--space-2) var(--space-10);
+  }
+</style>

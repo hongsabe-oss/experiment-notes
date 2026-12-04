@@ -1,0 +1,52 @@
+---
+/**
+ * 목록 카드 묶음(B-16). 넓으면 여러 칸, 좁으면 한 칸.
+ * 비었을 때 문구는 slot="empty"로 받는다.
+ */
+import type { Post } from "@/utils/posts";
+import EntryCard from "./EntryCard.astro";
+
+type Props = {
+  posts: Post[];
+  level?: 2 | 3;
+  linkCategory?: boolean;
+  /** 목록 이름(화면 읽기 프로그램용) */
+  label: string;
+};
+
+const { posts, level = 2, linkCategory = true, label } = Astro.props;
+---
+
+{
+  posts.length > 0 ? (
+    <ul class="list-grid" aria-label={label}>
+      {posts.map(post => (
+        <li>
+          <EntryCard post={post} level={level} linkCategory={linkCategory} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <div class="card list-empty">
+      <slot name="empty" />
+    </div>
+  )
+}
+
+<style>
+  .list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+    gap: var(--space-6);
+  }
+  .list-grid > li {
+    display: flex;
+  }
+  .list-grid > li > :global(*) {
+    flex: 1;
+  }
+  .list-empty {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+</style>

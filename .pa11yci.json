@@ -18,6 +18,9 @@
     "http://localhost:4321/about/",
     "http://localhost:4321/start/",
     "http://localhost:4321/posts/",
+    "http://localhost:4321/c/security/",
+    "http://localhost:4321/c/ai/",
+    "http://localhost:4321/notes/",
     "http://localhost:4321/notes/agent-division/",
     "http://localhost:4321/lab/prompt-cache-cost/",
     "http://localhost:4321/search/"

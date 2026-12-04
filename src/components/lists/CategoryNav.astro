@@ -1,0 +1,73 @@
+---
+/**
+ * 카테고리 pill 줄(B-16) — 화면 설계 "P1-2 카테고리·목록"의 헤더 아래 줄.
+ * 카테고리 목록은 taxonomy.ts의 CATEGORIES가 유일한 출처다(규칙 2, 복사하지 않는다).
+ * 좁은 화면에서는 가로로 밀어 보고, 현재 카테고리가 보이게 처음에 그 칸으로 옮긴다.
+ */
+import { CATEGORIES, CATEGORY_SLUGS, type Category } from "@/data/taxonomy";
+import { routes } from "@/data/routes";
+
+type Props = {
+  /** 지금 보고 있는 카테고리(없으면 표시 안 함) */
+  current?: Category;
+};
+
+const { current } = Astro.props;
+---
+
+<nav aria-label="카테고리" class="cat-nav" data-cat-nav>
+  <ul>
+    {
+      CATEGORY_SLUGS.map(slug => (
+        <li>
+          <a
+            class="pill"
+            href={routes.category(slug)}
+            aria-current={slug === current ? "page" : undefined}
+          >
+            {CATEGORIES[slug].ko}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .cat-nav {
+    position: relative;
+    margin-inline: calc(-1 * var(--space-4));
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .cat-nav ul {
+    display: flex;
+    gap: var(--space-2);
+    width: max-content;
+    padding: var(--space-1) var(--space-4) var(--space-4);
+  }
+  /* 넓은 화면에서는 줄을 바꿔 다 보인다 */
+  @media (min-width: 48rem) {
+    .cat-nav {
+      margin-inline: 0;
+      overflow: visible;
+    }
+    .cat-nav ul {
+      flex-wrap: wrap;
+      width: auto;
+      padding-inline: 0;
+    }
+  }
+</style>
+
+<script>
+  function revealCurrent() {
+    document.querySelectorAll<HTMLElement>("[data-cat-nav]").forEach(nav => {
+      const cur = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!cur || nav.scrollWidth <= nav.clientWidth) return;
+      nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
+    });
+  }
+  revealCurrent();
+  document.addEventListener("astro:after-swap", revealCurrent);
+</script>

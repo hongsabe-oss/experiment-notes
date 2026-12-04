@@ -1,0 +1,77 @@
+---
+/**
+ * 목록 머리 카드(B-16) — 화면 설계 "P1-2"의 큰 타일 카드.
+ * 제목(h1) · 설명 문단 · 글 수 · (있으면) RSS 링크.
+ */
+import type { TileToken } from "@/data/taxonomy";
+
+type Props = {
+  title: string;
+  intro: string;
+  tile: TileToken;
+  count: number;
+  rssHref?: string;
+  rssLabel?: string;
+};
+
+const { title, intro, tile, count, rssHref, rssLabel } = Astro.props;
+---
+
+<section class="card card-hero list-hero" style={`--card-bg: var(--${tile})`}>
+  <div class="list-hero-main">
+    <h1 class="list-hero-title">{title}</h1>
+    <p class="list-hero-intro">{intro}</p>
+  </div>
+  <p class="list-hero-side">
+    <span>글 {count}편</span>
+    {
+      rssHref && (
+        <a href={rssHref} aria-label={rssLabel}>
+          RSS
+        </a>
+      )
+    }
+  </p>
+</section>
+
+<style>
+  .list-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-4) var(--space-6);
+    padding: clamp(var(--space-4), 3vw, var(--space-6));
+  }
+  .list-hero-main {
+    flex: 999 1 26rem;
+  }
+  .list-hero-title {
+    font-size: clamp(var(--fs-h1), 4vw, var(--fs-display));
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .list-hero-intro {
+    margin-block-start: var(--space-2);
+    max-width: var(--measure);
+  }
+  .list-hero-side {
+    flex: 1 1 10rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
+  }
+  .list-hero-side a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

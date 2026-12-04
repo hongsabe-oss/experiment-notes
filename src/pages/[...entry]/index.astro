@@ -27,7 +27,13 @@ import {
 } from "@/utils/entry";
 import { slugifyStr } from "@/utils/slugify";
 import { routes } from "@/data/routes";
-import { CATEGORIES, LAB_STATUSES, STAGES, TYPES } from "@/data/taxonomy";
+import {
+  CATEGORIES,
+  LAB_STATUSES,
+  STAGES,
+  TYPES,
+  type Category,
+} from "@/data/taxonomy";
 import { SITE } from "@/site.config";
 import { tplStr, useTranslations } from "@/i18n";
 import { getRelativeLocaleUrl } from "astro:i18n";
@@ -47,6 +53,7 @@ const { post, related } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 const src = post.source.data;
+const category = post.data.category as Category;
 
 const { Content, headings } = await render(post.source);
 const variants = await Promise.all(
@@ -109,10 +116,15 @@ const tagHref = (tag: string) =>
     <nav aria-label={t.entry.breadcrumb} class="entry-crumb">
       <a href={routes.home()}>{t.nav.home}</a>
       <span aria-hidden="true">›</span>
-      <span>{CATEGORIES[post.data.category as keyof typeof CATEGORIES].ko}</span
-      >
+      <a href={routes.category(category)}>{CATEGORIES[category].ko}</a>
       <span aria-hidden="true">›</span>
-      <span>{TYPES[post.data.type].ko}</span>
+      {
+        post.data.type === "agent" ? (
+          <span>{TYPES[post.data.type].ko}</span>
+        ) : (
+          <a href={routes.type(post.data.type)}>{TYPES[post.data.type].list}</a>
+        )
+      }
     </nav>
 
     <div class="entry-grid">
