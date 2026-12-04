@@ -1,13 +1,14 @@
 ---
+/**
+ * 공통 헤더(B-06) — 화면 설계 "P1 화면 설계"의 C5 헤더.
+ * 글자 로고 · pill 주 메뉴 · 검색 · 읽기 설정 칩 자리 · 테마 전환.
+ * 좁은 화면에서는 메뉴가 둘째 줄로 내려가고 줄을 바꾼다(숨기지 않는다).
+ */
 import { getRelativeLocaleUrl } from "astro:i18n";
-import IconUnderline from "@/assets/icons/IconUnderline.svg";
-import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
-import IconArchive from "@/assets/icons/IconArchive.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
-import IconX from "@/assets/icons/IconX.svg";
-import LinkButton from "./LinkButton.astro";
+import ReadingChip from "./ReadingChip.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -17,177 +18,222 @@ const { site, features } = config;
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 
-// Strip the base prefix so isActive comparisons work regardless of deploy subdirectory.
-// e.g. with base "/blog": "/blog/posts/slug" → "/posts/slug"
+// base·끝 슬래시·언어 접두사를 떼고 현재 위치를 비교한다.
 const relativePath = stripBase(Astro.url.pathname);
 const pathWithoutTrailingSlash =
   relativePath.endsWith("/") && relativePath !== "/"
     ? relativePath.slice(0, -1)
     : relativePath;
-
 const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
+const firstSegment = currentPath.split("/").filter(Boolean)[0] ?? "";
 
-const isActive = (path: string) => {
-  const currentPathArray = currentPath.split("/").filter(p => p.trim());
-  const pathArray = path.split("/").filter(p => p.trim());
-  return currentPath === path || currentPathArray[0] === pathArray[0];
-};
+// 지금 있는 목록 화면으로 잇는다. 유형별 목록(노트·실험·스크랩)은 그 화면이 생길 때(B-16·B-17) 바꾼다.
+const menu = [
+  { key: "", label: t.nav.home, href: getRelativeLocaleUrl(locale, "") },
+  {
+    key: "posts",
+    label: t.nav.posts,
+    href: getRelativeLocaleUrl(locale, "posts"),
+  },
+  {
+    key: "tags",
+    label: t.nav.tags,
+    href: getRelativeLocaleUrl(locale, "tags"),
+  },
+  {
+    key: "about",
+    label: t.nav.about,
+    href: getRelativeLocaleUrl(locale, "about"),
+  },
+];
+const searchHref = getRelativeLocaleUrl(locale, "search");
 ---
 
-<a
-  id="skip-to-content"
-  href="#main-content"
-  class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg transition-all focus:top-4"
->
+<a id="skip-to-content" href="#main-content" class="skip-link">
   {t.a11y.skipToContent}
 </a>
 
-<header
-  class="app-layout flex flex-col items-center justify-between sm:flex-row"
->
-  <div
-    class="border-border bg-background relative flex w-full items-baseline justify-between border-b py-4 sm:items-center sm:py-6"
-  >
-    <a
-      href={getRelativeLocaleUrl(locale, "")}
-      class="absolute py-1 text-xl leading-8 font-semibold whitespace-nowrap sm:static sm:my-auto sm:text-2xl sm:leading-none"
-    >
-      {site.title}
+<header class="app-layout">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-3 py-4 sm:py-5">
+    <a href={getRelativeLocaleUrl(locale, "")} class="site-logo">
+      <span class="site-logo-mark" aria-hidden="true"
+        >{site.title.charAt(0)}</span
+      >
+      <span class="site-logo-name">{site.title}</span>
     </a>
-    <nav
-      id="nav-menu"
-      class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
-    >
-      <button
-        id="menu-btn"
-        class="focus-outline self-end p-2 sm:hidden"
-        aria-label={t.a11y.openMenu}
-        aria-expanded="false"
-        aria-controls="menu-items"
-        data-label-open={t.a11y.openMenu}
-        data-label-close={t.a11y.closeMenu}
-      >
-        <IconX id="close-icon" class="hidden" />
-        <IconMenuDeep id="menu-icon" />
-      </button>
-      <ul
-        id="menu-items"
-        class="[&>li>a]:hover:text-accent mt-4 hidden w-44 grid-cols-2 place-content-center gap-2 sm:mt-0 sm:flex sm:w-auto sm:gap-x-5 sm:gap-y-0 sm:[&>li]:h-8 [&>li>a]:block [&>li>a]:px-4 [&>li>a]:py-3 [&>li>a]:text-center [&>li>a]:font-medium sm:[&>li>a]:px-2 sm:[&>li>a]:py-1"
-      >
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "posts")}
-            class:list={{ "active-nav": isActive("/posts") }}
-          >
-            {t.nav.posts}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "tags")}
-            class:list={{ "active-nav": isActive("/tags") }}
-          >
-            {t.nav.tags}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "about")}
-            class:list={{ "active-nav": isActive("/about") }}
-          >
-            {t.nav.about}
-          </a>
-        </li>
+
+    <nav aria-label={t.header.mainMenu} class="site-menu">
+      <ul class="flex flex-wrap gap-2">
         {
-          features.showArchives && (
-            <li class="col-span-2">
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "archives")}
-                class:list={[
-                  "focus-outline flex size-full justify-center p-3 sm:relative sm:size-8 sm:p-0",
-                  { "active-nav": isActive("/archives") },
-                ]}
-                title={t.nav.archives}
-                aria-label={t.nav.archives}
+          menu.map(item => (
+            <li>
+              <a
+                href={item.href}
+                class="pill"
+                aria-current={firstSegment === item.key ? "page" : undefined}
               >
-                <IconArchive class="hidden sm:absolute sm:top-1/2 sm:left-1/2 sm:block sm:size-6 sm:-translate-x-1/2 sm:-translate-y-1/2" />
-                <span class="sm:sr-only">{t.nav.archives}</span>
-                {isActive("/archives") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="scale-125 max-sm:hidden sm:absolute sm:bottom-0 sm:w-6"
-                  />
-                )}
-              </LinkButton>
+                {item.label}
+              </a>
             </li>
-          )
-        }
-        {
-          features.search !== false && (
-            <li class="col-span-1 flex items-center justify-center">
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "search")}
-                class:list={["focus-outline relative size-8"]}
-                title={t.nav.search}
-                aria-label={t.nav.search}
-              >
-                <IconSearch class="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2" />
-                <span class="sr-only">{t.nav.search}</span>
-                {isActive("/search") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="absolute bottom-0 w-6 scale-125 max-sm:inset-s-2"
-                  />
-                )}
-              </LinkButton>
-            </li>
-          )
-        }
-        {
-          features.lightAndDarkMode && (
-            <li class="col-span-1 flex items-center justify-center">
-              <button
-                id="theme-btn"
-                class="focus-outline hover:[&>svg]:stroke-accent relative size-12 p-4 sm:size-8"
-                title={t.a11y.toggleTheme}
-                aria-label="auto"
-                aria-live="polite"
-              >
-                <IconMoon class="absolute top-[50%] left-[50%] translate-[-50%] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-                <IconSunHigh class="absolute top-[50%] left-[50%] translate-[-50%] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-              </button>
-            </li>
-          )
+          ))
         }
       </ul>
     </nav>
+
+    <div class="site-tools">
+      {
+        features.search !== false && (
+          <a
+            href={searchHref}
+            id="search-link"
+            class="pill"
+            aria-current={firstSegment === "search" ? "page" : undefined}
+            aria-keyshortcuts="/"
+          >
+            <IconSearch class="size-5" aria-hidden="true" />
+            <span class="search-label">{t.header.search}</span>
+            <kbd aria-hidden="true">/</kbd>
+          </a>
+        )
+      }
+      <ReadingChip />
+      {
+        features.lightAndDarkMode && (
+          <button
+            id="theme-btn"
+            type="button"
+            class="pill pill-icon"
+            title={t.a11y.toggleTheme}
+            aria-label={t.header.themeDark}
+            aria-pressed="false"
+          >
+            <IconMoon class="size-5 dark:hidden" aria-hidden="true" />
+            <IconSunHigh class="hidden size-5 dark:block" aria-hidden="true" />
+          </button>
+        )
+      }
+    </div>
   </div>
 </header>
 
-<script>
-  function toggleNav() {
-    const menuBtn = document.querySelector<HTMLButtonElement>("#menu-btn");
-    const menuItems = document.querySelector("#menu-items");
-    const menuIcon = document.querySelector("#menu-icon");
-    const closeIcon = document.querySelector("#close-icon");
-
-    if (!menuBtn || !menuItems || !menuIcon || !closeIcon) return;
-
-    const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
-    const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
-
-    menuBtn.addEventListener("click", () => {
-      const openMenu = menuBtn.getAttribute("aria-expanded") === "true";
-
-      menuBtn.setAttribute("aria-expanded", openMenu ? "false" : "true");
-      menuBtn.setAttribute("aria-label", openMenu ? openLabel : closeLabel);
-
-      menuItems.classList.toggle("hidden");
-      menuItems.classList.toggle("grid");
-      menuIcon.classList.toggle("hidden");
-      closeIcon.classList.toggle("hidden");
-    });
+<style>
+  .skip-link {
+    position: absolute;
+    inset-inline-start: var(--space-4);
+    top: -100%;
+    z-index: 50;
+    padding: var(--space-2) var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 700;
   }
+  .skip-link:focus {
+    top: var(--space-4);
+  }
+
+  .site-logo {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .site-logo-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--highlighter);
+    color: var(--ink);
+    font-weight: 800;
+    transform: rotate(-6deg);
+  }
+  /* 형광펜 칸 위 글자는 다크에서도 진한 색이어야 읽힌다 */
+  :global([data-theme="dark"]) .site-logo-mark {
+    color: var(--paper);
+  }
+  /* 글자 크게·쉽게: 기울인 스티커를 끈다(R4) */
+  :global([data-reading="easy"]) .site-logo-mark {
+    transform: none;
+  }
+  .site-logo-name {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  /* 넓은 화면: 로고 · 메뉴 · 도구가 한 줄. 좁은 화면: 메뉴가 둘째 줄 */
+  .site-menu {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .site-tools {
+    margin-inline-start: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  @media (min-width: 48rem) {
+    .site-menu {
+      order: 0;
+      flex-basis: auto;
+      margin-inline-start: auto;
+    }
+    .site-tools {
+      margin-inline-start: 0;
+    }
+  }
+
+  kbd {
+    padding: 0 var(--space-1);
+    border: var(--stroke) solid currentColor;
+    border-radius: var(--space-1);
+    color: inherit;
+    font-family: var(--font-sans);
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+  /* 좁은 화면: 검색은 아이콘만 보인다(이름은 화면 읽기 프로그램에 그대로 남음) */
+  @media (max-width: 29.99rem) {
+    .search-label,
+    kbd {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>
+
+<script>
+  /** "/" 키로 검색 화면으로 간다. 입력칸에 쓰는 중이거나 조합키를 누르면 무시한다. */
+  function onSlash(e: KeyboardEvent) {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target as HTMLElement | null;
+    if (
+      el &&
+      (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+    )
+      return;
+    const link = document.querySelector<HTMLAnchorElement>("#search-link");
+    if (!link) return;
+    e.preventDefault();
+    link.click();
+  }
+  document.addEventListener("keydown", onSlash);
 
   function handleSkipToContent() {
     const skipLink = document.getElementById("skip-to-content");
@@ -208,18 +254,13 @@ const isActive = (path: string) => {
         target.addEventListener(
           "blur",
           () => target.removeAttribute("tabindex"),
-          {
-            once: true,
-          }
+          { once: true }
         );
         target.focus();
         target.scrollIntoView();
       }
     });
   }
-
-  toggleNav();
-  document.addEventListener("astro:after-swap", toggleNav);
 
   handleSkipToContent();
   document.addEventListener("astro:after-swap", handleSkipToContent);
