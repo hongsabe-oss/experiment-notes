@@ -40,3 +40,8 @@ compose.override.yaml
 # 품질 검사 결과 (pa11y-ci·Lighthouse CI)
 .lighthouseci/
 pa11y-report.*
+
+# 에이전트 하네스 (공유 설정은 .claude/settings.json만 커밋)
+.claude/state/
+.claude/settings.local.json
+.claude/worktrees/
