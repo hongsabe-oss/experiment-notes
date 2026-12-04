@@ -13,6 +13,7 @@ import EntryList from "@/components/lists/EntryList.astro";
 import { getPosts } from "@/utils/posts";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getAgentPosts } from "@/utils/home";
+import { agentUrl } from "@/utils/agent";
 import { fullDate } from "@/utils/entry";
 import { routes } from "@/data/routes";
 import { CATEGORIES, CATEGORY_SLUGS, TYPES } from "@/data/taxonomy";
@@ -125,18 +126,13 @@ const title =
             {TYPES.agent.ko} · AI 생성
           </h2>
           <p class="list-agents-desc">
-            에이전트가 모은 소식이에요. 작성자 한마디가 달리기 전에는 원문
-            링크만 보여 드려요.
+            에이전트가 모은 소식이에요. 작성자 한마디가 달리기 전에는 검색엔진에
+            내보내지 않아요.
           </p>
           <ul>
             {agents.map(e => (
               <li>
-                <a href={e.data.sources[0].url} rel="noopener">
-                  {e.data.title}
-                  <span class="sr-only">
-                    (원문: {e.data.sources[0].publisher})
-                  </span>
-                </a>
+                <a href={agentUrl(e)}>{e.data.title}</a>
                 <span class="list-agents-meta">
                   {e.data.sources[0].publisher} ·{" "}
                   <time datetime={e.data.publishedAt.toISOString()}>

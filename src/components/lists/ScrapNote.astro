@@ -1,0 +1,85 @@
+---
+/**
+ * 스크랩 포스트잇(스크랩 보드, 화면 설계 "P1-6"). 출처 · 제목 · 손글씨 한마디.
+ * 기울기·핀·손글씨는 장식이라 '글자 크게·쉽게'에서 끈다(규칙 4).
+ */
+// 손글씨 글꼴은 쓰는 화면에서만 불러온다(ADR-019)
+import "@/styles/fonts/nanum-pen.css";
+import type { Post } from "@/utils/posts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { TYPES, type TileToken } from "@/data/taxonomy";
+
+type Props = { post: Post; tile: TileToken; tilt: number };
+const { post, tile, tilt } = Astro.props;
+const src = post.source.data;
+---
+
+{
+  src.type === "scrap" && (
+    <li
+      class="scrap-note"
+      style={`--card-bg: var(--${tile}); --tilt: ${tilt}deg`}
+    >
+      <span class="scrap-pin" aria-hidden="true" />
+      <span class="scrap-note-kind">
+        {TYPES.scrap.ko} · {src.source.publisher}
+      </span>
+      <a class="scrap-note-title" href={getPostUrl(post)}>
+        {post.data.title}
+      </a>
+      <span class="scrap-note-comment">
+        <span class="sr-only">내 한마디: </span>→ {src.comment}
+      </span>
+    </li>
+  )
+}
+
+<style>
+  .scrap-note {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-hard);
+    transform: rotate(var(--tilt));
+  }
+  .scrap-pin {
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--red-pen);
+  }
+  .scrap-note-kind {
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+    font-weight: 800;
+  }
+  .scrap-note-title {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .scrap-note-comment {
+    color: var(--red-pen-deep);
+    font-family: var(--font-pen);
+    font-size: var(--fs-pen-note);
+    line-height: var(--lh-pen-note);
+  }
+  :global([data-reading="easy"]) .scrap-note {
+    transform: none;
+  }
+  :global([data-reading="easy"]) .scrap-pin {
+    display: none;
+  }
+</style>

@@ -4,6 +4,8 @@
  * 성장 단계 배지·AI 표시·이 글의 다른 판·목차·수정일·태그·이어 읽기.
  * 본문 단은 --measure(720px). 독자판은 같은 주소 + ?v=<reader>로 보여 주고 canonical은 원문(ADR-003).
  */
+// 손글씨 글꼴은 쓰는 화면에서만 불러온다(ADR-019)
+import "@/styles/fonts/nanum-pen.css";
 import { render } from "astro:content";
 import { getPosts, type Post } from "@/utils/posts";
 import PostLayout from "@/layouts/PostLayout.astro";

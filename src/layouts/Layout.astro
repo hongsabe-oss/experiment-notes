@@ -5,6 +5,7 @@ import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { getAssetPath } from "@/utils/withBase";
 import config from "@/config";
 import "@/styles/global.css";
+import { FONT_PRELOADS } from "@/utils/fonts";
 import CustomHead from "@/custom/Head.astro";
 import CustomBodyEnd from "@/custom/BodyEnd.astro";
 import FirstVisitBand from "@/components/FirstVisitBand.astro";
@@ -60,9 +61,18 @@ const rssHref = getAssetPath("rss.xml");
     }
     <meta name="generator" content={Astro.generator} />
 
-    <!-- Font: 본문 Pretendard(서브셋)만 미리 받는다 -->
-    <Font cssVariable="--font-pretendard" preload={[{ weight: 400 }]} />
-    <Font cssVariable="--font-nanum-pen" />
+    <!-- 글꼴(ADR-019): 본문 Pretendard 조각 가운데 모든 화면이 쓰는 조각(라틴·자주 쓰는 한글)만 미리 받는다 -->
+    {
+      FONT_PRELOADS.map(file => (
+        <link
+          rel="preload"
+          href={getAssetPath(file)}
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+      ))
+    }
     <Font cssVariable="--font-google-sans-code" />
 
     <!-- Primary meta -->

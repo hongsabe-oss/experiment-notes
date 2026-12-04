@@ -80,3 +80,16 @@
 - 맥락: 사이트는 정적 빌드라 정해진 시각에 글을 여는 서버가 없다. AstroPaper 필터는 날짜 단위였고, Keystatic 기본 날짜·시각 필드는 시간대 없이 UTC로 저장해 한국 시각과 9시간 어긋난다.
 - 결정: `publishedAt`에 시각까지 적으면 그 시각, 날짜만 적으면 그날 사이트 시간대 0시가 공개 시각이다. 시각을 적을 때는 시간대를 붙인다(`2026-12-05T09:00:00+09:00`, 관리 화면이 자동으로 붙임, 없으면 검사 실패). 빌드는 공개 시각이 지난 글만 만든다(`postFilter`). 정기 재빌드는 매시간 "방금 공개 시각이 된 글"이 있을 때만 Workers Builds 빌드를 요청한다(`docs/workflows-pending/scheduled-rebuild.yml`, B-03 뒤에 켬). 본문 이미지는 `src/assets/content/<slug>/`에 두고 빌드가 WebP로 줄인다.
 - 결과: 예약 글은 시각 뒤 최대 약 1시간 안에 열린다. 스키마는 바꾸지 않았다. 사용법은 `docs/scheduling.md`.
+
+## ADR-019 본문·손글씨 글꼴은 unicode-range 조각으로 직접 내려준다
+- 상태: 확정 (2026-12-04)
+- 맥락: Pretendard KS X 1001 서브셋은 굵기마다 약 265KB라 한 화면에서 약 800KB를 받았다. Astro Fonts가 Nanum Pen Script(Google 조각)의 `@font-face` 93개를 모든 HTML 머리에 인라인으로 넣어 HTML이 약 50KB 커졌다(B-26 PR #24 '남은 문제').
+- 결정: Pretendard는 공식 동적 서브셋(unicode-range 조각 92개, 자주 쓰는 한글이 앞 순위)을 `public/fonts/pretendard/`에 두고 굵기는 400·700·800만 쓴다. 드문 한글 조각은 unicode-range를 처음~끝 한 구간으로 줄이고 먼저 선언해(나중 선언이 겹치는 글자를 가져감) CSS를 약 1/5로 줄인다. `@font-face`는 묶음 CSS(외부 파일, 캐시됨)에 넣고 HTML에는 넣지 않는다. 모든 화면이 쓰는 조각(라틴·문장 부호·가장 자주 쓰는 한글) 400·800만 preload. Nanum Pen Script도 같은 방식으로 직접 두고, `--font-pen`을 쓰는 컴포넌트만 그 CSS를 불러온다('글자 크게·쉽게'에서는 손글씨를 끄므로 받지 않음). 모두 `font-display: swap`. 생성은 `scripts/build-fonts.mjs`(손으로 돌리고 결과를 커밋, 빌드에서는 돌지 않음). 코드 글꼴은 Astro Fonts 그대로.
+- 결과: 첫 화면 글꼴 전송량 약 900KB~1.09MB → 약 360~500KB, HTML 약 71KB → 23KB(측정은 PR 설명). 저장소에 woff2 조각 약 5.6MB가 늘었다. 500·600 굵기는 400·700으로 보인다. Astro Fonts의 대체 글꼴 크기 맞춤은 `src/styles/fonts.css`의 "Pretendard Fallback"으로 옮겼다.
+
+## ADR-020 실험 진행 상태에 '중단'(stopped)을 더한다
+- 상태: 확정 (2026-12-04)
+- 맥락: 설계 메모(화면 설계 P1-5)에는 '중단' 상태가 있는데 스키마는 `planned|running|done|failed`뿐이었다(B-11에서 미룸). 결과를 보기 전에 멈춘 실험을 '실패'로 적으면 가설이 틀렸다는 뜻으로 읽힌다.
+- 결정: `labSchema.status`에 `stopped`를 더한다(화면 이름 '중단', 배지 타일 라벤더). 진행도 막대는 frontmatter의 `progress`(멈춘 지점)를 줄무늬로 그리고, 머리에 "도중에 멈춘 실험" 안내를 둔다. 멈춘 이유는 본문에 쓴다. 기존 값은 그대로라 기존 글은 바꿀 필요가 없다.
+- 결과: Keystatic 선택지·실험 템플릿·글쓰기 안내에 '중단'이 생긴다. 다시 시작하면 `running`으로 바꾼다.
+
