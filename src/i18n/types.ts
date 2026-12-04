@@ -57,12 +57,27 @@ export interface UIStrings {
   header: {
     mainMenu: string;
     search: string;
-    /** 읽기 설정 칩 — 기능은 B-12에서 */
+    /** 읽기 설정 칩(B-12) */
     readingSettings: string;
     readingDefault: string;
-    readingSoon: string;
     themeLight: string;
     themeDark: string;
+  };
+  /** 읽기 설정 칩·창(B-12) */
+  reading: {
+    reader: string;
+    size: string;
+    sizeSmall: string;
+    sizeNormal: string;
+    sizeLarge: string;
+    saved: string;
+    reset: string;
+    close: string;
+    easyNote: string;
+    noVariant: string;
+    sharedVariant: string;
+    useMine: string;
+    keepThis: string;
   };
   footer: {
     copyright: string;

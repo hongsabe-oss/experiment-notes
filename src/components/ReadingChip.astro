@@ -1,36 +1,121 @@
 ---
 /**
- * 읽기 설정 칩 자리(B-06). 기능(독자판 고르기·글자 크기)은 B-12에서 붙인다.
- * 지금은 현재 설정만 보여 주고 누를 수 없다고 알린다(aria-disabled라 초점은 받는다).
+ * 읽기 설정 칩(B-12, FR-READ-01~03) — 화면 설계 "공통 ② 읽기 설정 칩".
+ * 칩에는 지금 설정이 글자로 보이고, 누르면 눈높이·글자 크기를 한곳에서 바꾼다.
+ * 고르면 바로 적용되고 이 기기(localStorage)에 남는다. 새로고침해도 유지된다.
+ * 테마는 옆의 테마 버튼이, 언어는 영어판 화면이 생기면 따로 붙인다.
  */
 import { useTranslations } from "@/i18n";
+import { SITE } from "@/site.config";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
+const readers = Object.entries(SITE.readers) as [
+  keyof typeof SITE.readers,
+  { label: string; short: string },
+][];
+const sizes = [
+  ["small", t.reading.sizeSmall],
+  ["normal", t.reading.sizeNormal],
+  ["large", t.reading.sizeLarge],
+] as const;
 ---
 
-<button
-  type="button"
-  id="reading-chip"
-  class="pill"
-  aria-haspopup="dialog"
-  aria-disabled="true"
-  aria-label={`${t.header.readingSettings}: ${t.header.readingDefault}. ${t.header.readingSoon}`}
-  title={t.header.readingSoon}
->
-  <span class="reading-chip-label">{t.header.readingDefault}</span>
-  <span aria-hidden="true" class="reading-chip-size">가</span>
-  <span aria-hidden="true">▾</span>
-</button>
+<div class="reading" data-reading-root>
+  <button
+    type="button"
+    id="reading-chip"
+    class="pill"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    data-label-template={`${t.header.readingSettings}: {reader}, ${t.reading.size} {size}`}
+  >
+    <span class="reading-chip-label" data-chip-reader>
+      {SITE.readers.original.label}
+    </span>
+    <span class="reading-chip-size" data-chip-size aria-hidden="true">가</span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 10 6"
+      width="10"
+      height="6"
+      fill="currentColor"><path d="M0 0h10L5 6z"></path></svg
+    >
+  </button>
+
+  <div
+    id="reading-panel"
+    class="reading-panel"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="reading-title"
+    hidden
+  >
+    <div class="reading-panel-head">
+      <h2 id="reading-title">{t.header.readingSettings}</h2>
+      <button type="button" class="pill" data-reading-close>
+        {t.reading.close}
+      </button>
+    </div>
+
+    <fieldset>
+      <legend>{t.reading.reader}</legend>
+      <div class="reading-options reading-options-2">
+        {
+          readers.map(([key, r]) => (
+            <label class="reading-option">
+              <input type="radio" name="reading-reader" value={key} />
+              <span>{r.label}</span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t.reading.size}</legend>
+      <div class="reading-options reading-options-3">
+        {
+          sizes.map(([key, label]) => (
+            <label class={`reading-option reading-size-${key}`}>
+              <input type="radio" name="reading-size" value={key} />
+              <span>
+                <span aria-hidden="true" class="reading-ga">
+                  가
+                </span>
+                {label}
+              </span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    <p class="reading-easy-note">{t.reading.easyNote}</p>
+
+    <div class="reading-panel-foot">
+      <span>{t.reading.saved}</span>
+      <button type="button" class="reading-reset" data-reading-reset>
+        {t.reading.reset}
+      </button>
+    </div>
+  </div>
+</div>
 
 <style>
-  #reading-chip[aria-disabled="true"] {
-    cursor: not-allowed;
+  .reading {
+    position: relative;
   }
   .reading-chip-size {
     padding-inline-start: var(--space-2);
     border-inline-start: var(--stroke) solid var(--grid);
+  }
+  :global([data-size="small"]) .reading-chip-size {
+    font-size: var(--fs-badge);
+  }
+  :global([data-size="large"]) .reading-chip-size {
+    font-size: var(--fs-body-large);
   }
   /* 좁은 화면에서는 "가 ▾"만 보인다. 이름은 aria-label에 있다 */
   @media (max-width: 29.99rem) {
@@ -42,4 +127,236 @@ const t = useTranslations(locale);
       border-inline-start: 0;
     }
   }
+
+  .reading-panel {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + var(--space-2));
+    z-index: 40;
+    width: min(22rem, calc(100vw - 2 * var(--space-4)));
+    padding: var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-hard);
+  }
+  /* 좁은 화면: 칩이 오른쪽 끝이 아닐 수 있어 화면 가운데 아래쪽에 띄운다 */
+  @media (max-width: 29.99rem) {
+    .reading-panel {
+      position: fixed;
+      inset-inline: var(--space-4);
+      top: auto;
+      bottom: var(--space-4);
+      width: auto;
+    }
+  }
+  .reading-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .reading-panel h2 {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    font-weight: 800;
+  }
+  fieldset {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-block-end: var(--space-2);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
+  }
+  .reading-options {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .reading-options-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reading-options-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .reading-option {
+    position: relative;
+    display: flex;
+  }
+  /* 라디오는 화면 읽기·키보드용으로 남기고 모양은 pill 버튼처럼 */
+  .reading-option input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .reading-option > span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: var(--space-1) var(--space-2);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    text-align: center;
+  }
+  .reading-option input:checked + span {
+    background: var(--highlighter);
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  :global([data-theme="dark"]) .reading-option input:checked + span {
+    color: var(--paper);
+  }
+  .reading-option input:focus-visible + span {
+    outline: var(--focus-ring-width) solid var(--ink);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .reading-ga {
+    margin-inline-end: var(--space-1);
+  }
+  .reading-size-small > span {
+    font-size: var(--fs-badge);
+  }
+  .reading-size-large > span {
+    font-size: var(--fs-body-large);
+  }
+  .reading-easy-note {
+    margin-block-start: var(--space-2);
+    color: var(--muted);
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+  .reading-panel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-2);
+    border-block-start: var(--stroke) solid var(--grid);
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .reading-reset {
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 </style>
+
+<script>
+  import { SITE } from "@/site.config";
+  import {
+    getPref,
+    savePref,
+    DEFAULT_PREF,
+    type ReadingPref,
+  } from "@/scripts/reading";
+
+  const sizeName: Record<string, string> = {};
+
+  function reflect(root: HTMLElement, p: ReadingPref) {
+    const chip = root.querySelector<HTMLButtonElement>("#reading-chip");
+    const readerLabel = SITE.readers[p.reader].label;
+    const sizeLabel =
+      root.querySelector<HTMLElement>(`.reading-size-${p.size} > span`)
+        ?.textContent ?? p.size;
+    sizeName[p.size] = sizeLabel.replace("가", "").trim();
+    root.querySelector("[data-chip-reader]")!.textContent = readerLabel;
+    if (chip) {
+      chip.setAttribute(
+        "aria-label",
+        (chip.dataset.labelTemplate ?? "")
+          .replace("{reader}", readerLabel)
+          .replace("{size}", sizeName[p.size])
+      );
+    }
+    for (const input of root.querySelectorAll<HTMLInputElement>(
+      "input[type=radio]"
+    )) {
+      input.checked =
+        input.name === "reading-reader"
+          ? input.value === p.reader
+          : input.value === p.size;
+    }
+  }
+
+  function init() {
+    const root = document.querySelector<HTMLElement>("[data-reading-root]");
+    if (!root || root.dataset.ready === "1") return;
+    root.dataset.ready = "1";
+    const chip = root.querySelector<HTMLButtonElement>("#reading-chip")!;
+    const panel = root.querySelector<HTMLElement>("#reading-panel")!;
+
+    const open = () => {
+      panel.hidden = false;
+      chip.setAttribute("aria-expanded", "true");
+      chip.setAttribute("aria-controls", panel.id);
+      panel.querySelector<HTMLInputElement>("input:checked")?.focus();
+    };
+    const close = (returnFocus = true) => {
+      if (panel.hidden) return;
+      panel.hidden = true;
+      chip.setAttribute("aria-expanded", "false");
+      chip.removeAttribute("aria-controls");
+      if (returnFocus) chip.focus();
+    };
+
+    chip.addEventListener("click", () => (panel.hidden ? open() : close()));
+    root
+      .querySelector("[data-reading-close]")
+      ?.addEventListener("click", () => close());
+    root
+      .querySelector("[data-reading-reset]")
+      ?.addEventListener("click", () => {
+        savePref(DEFAULT_PREF);
+        reflect(root, DEFAULT_PREF);
+      });
+    panel.addEventListener("change", e => {
+      const input = e.target as HTMLInputElement;
+      const p = { ...getPref() };
+      if (input.name === "reading-reader")
+        p.reader = input.value as ReadingPref["reader"];
+      if (input.name === "reading-size")
+        p.size = input.value as ReadingPref["size"];
+      savePref(p);
+      reflect(root, p);
+    });
+    panel.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      }
+    });
+    closeCurrent = close;
+    current = root;
+    reflect(root, getPref());
+  }
+
+  // 문서 단위 이벤트는 한 번만 단다. 화면이 바뀌면 current가 새 헤더를 가리킨다.
+  let current: HTMLElement | null = null;
+  let closeCurrent: (returnFocus?: boolean) => void = () => {};
+  document.addEventListener("click", e => {
+    if (current && !current.contains(e.target as Node)) closeCurrent(false);
+  });
+  // 다른 곳(첫 방문 띠 등)에서 설정을 바꾸면 칩도 따라간다
+  document.addEventListener("reading-change", e => {
+    if (current) reflect(current, (e as CustomEvent<ReadingPref>).detail);
+  });
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>

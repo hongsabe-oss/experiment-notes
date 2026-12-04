@@ -199,6 +199,26 @@ const tagHref = (tag: string) =>
           )
         }
 
+        <div
+          class="entry-notice"
+          role="status"
+          data-reading-notice
+          data-no-variant={t.reading.noVariant}
+          data-shared={t.reading.sharedVariant}
+          data-use-mine-label={t.reading.useMine}
+          hidden
+        >
+          <p data-notice-text></p>
+          <div class="entry-notice-actions" data-notice-actions hidden>
+            <button type="button" class="pill" data-use-mine>
+              {tplStr(t.reading.useMine, { mine: SITE.readers.original.label })}
+            </button>
+            <button type="button" class="pill" data-keep-this>
+              {t.reading.keepThis}
+            </button>
+          </div>
+        </div>
+
         <div id="article" class="app-prose entry-body">
           <div data-variant="original">
             <Content />
@@ -401,6 +421,27 @@ const tagHref = (tag: string) =>
     border-style: solid;
     background: var(--tile-butter);
   }
+  .entry-notice {
+    margin-block-start: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--tile-sky);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .entry-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+  .entry-notice-actions:not([hidden]) {
+    display: flex;
+  }
+  .entry-notice-actions[hidden] {
+    display: none;
+  }
   .entry-versions {
     display: flex;
     flex-wrap: wrap;
@@ -523,20 +564,23 @@ const tagHref = (tag: string) =>
 </style>
 
 <script>
+  import { SITE } from "@/site.config";
+  import { loadPref, savePref, type ReadingPref } from "@/scripts/reading";
+
   /**
-   * 독자판 보이기: 주소의 ?v=<reader>와 맞는 판이 있으면 그 판을 보여 준다.
-   * 판이 없으면 원문 그대로(주소는 바꾸지 않는다). 읽기 설정 칩(B-12)도 이 함수를 쓴다.
+   * 독자판 보이기: 맞는 판이 있으면 그 판을, 없으면 원문을 보여 준다(주소는 바꾸지 않는다).
+   * 돌려주는 값: 요청한 판을 찾았는가.
    */
-  function showVariant(reader: string | null) {
+  function showVariant(reader: string | null): boolean {
     const body = document.getElementById("article");
-    if (!body) return;
+    if (!body) return false;
     const sections = Array.from(
       body.querySelectorAll<HTMLElement>("[data-variant]")
     );
     const target =
       sections.find(s => s.dataset.variant === reader) ??
       sections.find(s => s.dataset.variant === "original");
-    if (!target) return;
+    if (!target) return false;
     for (const s of sections) s.hidden = s !== target;
 
     const isOriginal = target.dataset.variant === "original";
@@ -559,7 +603,99 @@ const tagHref = (tag: string) =>
         a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
+    return target.dataset.variant === (reader ?? "original");
   }
+
+  const label = (r: string) =>
+    SITE.readers[r as keyof typeof SITE.readers]?.label ?? r;
+
+  /** 읽기 설정과 주소(?v=)가 어긋날 때 글 위에 한 줄 안내(화면 설계 "예외 1·2") */
+  function notice(text: string | null, actions?: { mine: string }) {
+    const box = document.querySelector<HTMLElement>("[data-reading-notice]");
+    if (!box) return;
+    box.hidden = !text;
+    if (!text) return;
+    box.querySelector("[data-notice-text]")!.textContent = text;
+    const btns = box.querySelector<HTMLElement>("[data-notice-actions]")!;
+    btns.hidden = !actions;
+    if (actions) {
+      btns.querySelector("button[data-use-mine]")!.textContent = (
+        box.dataset.useMineLabel ?? ""
+      ).replace("{{mine}}", label(actions.mine));
+    }
+  }
+
+  /**
+   * 어떤 판을 보여 줄지 정한다.
+   *  1) 주소에 ?v=가 있으면 그 판(공유받은 링크). 내 설정과 다르면 "예외 2" 안내.
+   *  2) 없으면 읽기 설정의 눈높이. 그 판이 없으면 "예외 1" 안내 후 원문.
+   */
+  function applyReader() {
+    const box = document.querySelector<HTMLElement>("[data-reading-notice]");
+    if (!box) return;
+    const v = new URLSearchParams(location.search).get("v");
+    const pref = loadPref();
+    if (v) {
+      const found = showVariant(v);
+      if (found && pref && pref.reader !== v) {
+        notice(
+          (box.dataset.shared ?? "")
+            .replace("{{shared}}", label(v))
+            .replace("{{mine}}", label(pref.reader)),
+          { mine: pref.reader }
+        );
+      } else notice(null);
+      return;
+    }
+    const want = pref?.reader ?? "original";
+    const found = showVariant(want);
+    notice(
+      !found && want !== "original"
+        ? (box.dataset.noVariant ?? "").replace("{{reader}}", label(want))
+        : null
+    );
+  }
+
+  function dropV() {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("v")) return;
+    url.searchParams.delete("v");
+    history.replaceState(history.state, "", url);
+  }
+
+  function bindNotice() {
+    const box = document.querySelector<HTMLElement>("[data-reading-notice]");
+    if (!box || box.dataset.bound === "1") return;
+    box.dataset.bound = "1";
+    box
+      .querySelector("button[data-use-mine]")
+      ?.addEventListener("click", () => {
+        dropV();
+        applyReader();
+      });
+    box
+      .querySelector("[data-keep-this]")
+      ?.addEventListener("click", () => notice(null));
+  }
+
+  // 읽기 설정 칩에서 눈높이를 바꾸면 공유 링크의 ?v=보다 새 설정을 따른다
+  document.addEventListener("reading-change", e => {
+    if (!document.querySelector("[data-reading-notice]")) return;
+    const p = (e as CustomEvent<ReadingPref>).detail;
+    const v = new URLSearchParams(location.search).get("v");
+    if (v && v !== p.reader) dropV();
+    applyReader();
+  });
+  // 판 바꾸기 pill을 누르면 그 판을 고른 것으로 본다(다음 글에서도 같은 눈높이)
+  document.addEventListener("click", e => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(
+      ".entry-versions a[data-reader]"
+    );
+    if (!a) return;
+    const pref = loadPref();
+    if (pref)
+      savePref({ ...pref, reader: a.dataset.reader as ReadingPref["reader"] });
+  });
 
   /** 목차: 지금 읽는 절을 굵게 */
   let stopToc: (() => void) | undefined;
@@ -598,9 +734,9 @@ const tagHref = (tag: string) =>
     for (const block of document.querySelectorAll<HTMLElement>(
       "#article pre"
     )) {
-      if (block.parentElement?.dataset.copyWrap) continue;
+      if (block.parentElement?.dataset.copyWrap === "1") continue;
       const wrapper = document.createElement("div");
-      wrapper.dataset.copyWrap = "";
+      wrapper.dataset.copyWrap = "1";
       wrapper.style.position = "relative";
       const button = document.createElement("button");
       button.type = "button";
@@ -621,13 +757,12 @@ const tagHref = (tag: string) =>
   }
 
   function init() {
-    showVariant(new URLSearchParams(location.search).get("v"));
+    bindNotice();
+    applyReader();
     initToc();
     addCopyButtons();
   }
 
-  (window as unknown as { __showVariant?: typeof showVariant }).__showVariant =
-    showVariant;
   document.addEventListener("astro:page-load", init);
   document.addEventListener("astro:before-swap", () => stopToc?.());
 </script>

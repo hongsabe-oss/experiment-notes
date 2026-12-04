@@ -120,6 +120,26 @@ const rssHref = getAssetPath("rss.xml");
       })();
     </script>
 
+    <!--
+      읽기 설정(B-12): 그리기 전에 data-reader·data-size·data-reading을 단다.
+      규칙은 src/scripts/reading.ts와 같다(글자 크게·쉽게 또는 큰 글씨 → easy).
+    -->
+    <script is:inline>
+      (function () {
+        var p = {};
+        try {
+          p = JSON.parse(localStorage.getItem("reading") || "{}") || {};
+        } catch (e) {}
+        var root = document.documentElement;
+        var reader = p.reader || "original";
+        var size = p.size || "normal";
+        root.setAttribute("data-reader", reader);
+        root.setAttribute("data-size", size);
+        if (reader === "seniors" || size === "large")
+          root.setAttribute("data-reading", "easy");
+      })();
+    </script>
+
     <ClientRouter />
 
     <CustomHead {title} {description} />
@@ -136,6 +156,15 @@ const rssHref = getAssetPath("rss.xml");
     </div>
     <script>
       import "@/scripts/theme";
+      import { applyPref, getPref } from "@/scripts/reading";
+      // 화면 전환(ClientRouter) 때 새 문서의 <html>에도 읽기 설정을 옮긴다
+      document.addEventListener("astro:before-swap", event => {
+        applyPref(
+          getPref(),
+          (event as unknown as { newDocument: Document }).newDocument
+            .documentElement
+        );
+      });
     </script>
     <CustomBodyEnd />
   </body>

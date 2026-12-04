@@ -4,6 +4,9 @@
   /* ===== Override default Tailwind Typography styles ===== */
   .app-prose {
     @apply prose;
+    /* 본문 글자 크기는 토큰을 따른다(읽기 설정의 글자 크기·글자 크게·쉽게가 바꾼다, B-12) */
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
 
     h1,
     h2,
