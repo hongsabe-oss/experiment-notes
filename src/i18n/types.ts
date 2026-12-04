@@ -48,6 +48,8 @@ export interface UIStrings {
     license: string;
     revisionNote: string;
     history: string;
+    /** 마크다운 원문 링크(B-19) */
+    markdown: string;
   };
   pagination: {
     prev: string;

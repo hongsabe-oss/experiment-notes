@@ -48,6 +48,7 @@ export default {
     license: "CC BY 4.0",
     revisionNote: "{{date}} 고침: {{note}}",
     history: "수정 이력 {{n}}건 보기",
+    markdown: "마크다운 원문(.md)",
   },
   pagination: {
     prev: "이전",

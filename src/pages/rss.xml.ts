@@ -2,6 +2,8 @@ import rss from "@astrojs/rss";
 import { getPosts } from "@/utils/posts";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
+import { rssExtras } from "@/utils/feeds";
+import { routes } from "@/data/routes";
 import config from "@/config";
 
 export async function GET() {
@@ -19,6 +21,8 @@ export async function GET() {
       title: post.data.title,
       description: post.data.description,
       pubDate: new Date(post.data.modDatetime ?? post.data.pubDatetime),
+      categories: post.data.tags,
     })),
+    ...rssExtras(routes.rss()),
   });
 }

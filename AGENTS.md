@@ -27,6 +27,7 @@ Astro(AstroPaper 포크) · 콘텐츠 컬렉션 + zod(`src/content/schema.ts`) �
 - `npm run dev` — 개발 서버
 - `npm run validate` — 콘텐츠 스키마·파생판 버전 검사(`validate:content`) + `build` (모든 PR에서 통과해야 함)
 - `npm run validate:content` — 콘텐츠 스키마 검사만
+- `npm run check:feeds` — 빌드 결과의 RSS·사이트맵·llms.txt·.md 원문 검사(validate에 포함)
 - `npm run build` — `astro check`(타입·컬렉션 스키마) + 정적 빌드 + Pagefind 색인
 - `npm run lint` · `npm run format:check` — ESLint · Prettier
 - `npm run lint:api` — OpenAPI 명세 검사

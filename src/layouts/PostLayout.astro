@@ -10,6 +10,8 @@ type Props = {
   pubDatetime?: Date;
   modDatetime?: Date | null;
   wide?: boolean;
+  /** 마크다운 원문 주소(B-19). 있으면 <link rel="alternate" type="text/markdown"> */
+  markdownURL?: string;
 };
 
 const { site } = config;
@@ -22,6 +24,7 @@ const {
   pubDatetime,
   modDatetime,
   wide,
+  markdownURL,
 } = Astro.props;
 
 const structuredData = {
@@ -52,6 +55,11 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
   <Fragment slot="head">
     <!-- Override og:type for article pages -->
     <meta property="og:type" content="article" />
+    {
+      markdownURL && (
+        <link rel="alternate" type="text/markdown" href={markdownURL} />
+      )
+    }
 
     {
       pubDatetime && (
