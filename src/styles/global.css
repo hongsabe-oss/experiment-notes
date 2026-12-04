@@ -39,6 +39,17 @@
   :root[data-reading="easy"] body {
     background-image: none;
   }
+  .page-sheet {
+    width: 100%;
+    max-width: calc(48rem + 2 * var(--space-10));
+    margin-inline: auto;
+    background-color: var(--paper);
+  }
+  @media (min-width: 52rem) {
+    .page-sheet {
+      border-inline: var(--stroke) solid var(--grid);
+    }
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;

@@ -7,7 +7,7 @@
 |---|---|
 | `src/styles/tokens.css` | **색·글꼴·간격·모서리·그림자 값이 있는 유일한 파일.** 라이트(`:root`), 다크(`[data-theme="dark"]`), 글자 크게·쉽게(`[data-reading="easy"]`) |
 | `src/styles/theme.css` | 토큰을 Tailwind 이름에 잇는다. AstroPaper가 쓰던 `bg-background`·`text-accent` 등도 여기서 토큰을 가리킨다 |
-| `src/styles/global.css` | 초점 고리(ink 2px + 2px 간격), 모눈 바탕, 본문 글자 크기 |
+| `src/styles/global.css` | 초점 고리(ink 2px + 2px 간격), 모눈 바탕, 종이 한 장(`.page-sheet`), 본문 글자 크기 |
 | `src/utils/designTokens.ts` | CSS 변수를 못 쓰는 곳(OG 이미지)에서 `tokens.css` 값을 읽는다 |
 | `src/data/taxonomy.ts` | 카테고리마다 타일 토큰 이름(`tile: "tile-lavender"`)만 적는다 |
 
@@ -23,6 +23,10 @@
 - 손글씨: Nanum Pen Script(Google Fonts). 메모 한 줄에만 쓴다.
 - 코드: Google Sans Code.
 - OG 이미지: satori가 woff2를 못 읽어 `og/` 폴더의 woff 서브셋(400·800)을 쓴다.
+
+## 모눈과 종이
+모눈(`--grid`)은 `body` 바탕에만 깔고, 글은 `Layout.astro`의 `.page-sheet`(단색 `--paper`) 위에 놓는다.
+모눈 위에 글자를 바로 두면 접근성 검사(axe·pa11y)가 대비를 계산하지 못해 오류로 잡는다. 종이 밖으로 나가는 요소(넓은 화면의 목차 등)에는 단색 바탕을 깐다.
 
 ## 토큰 밖 색 값 검사
 ```sh
