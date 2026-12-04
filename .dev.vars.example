@@ -3,6 +3,10 @@ KEYSTATIC_GITHUB_CLIENT_ID=
 KEYSTATIC_GITHUB_CLIENT_SECRET=
 KEYSTATIC_SECRET=
 PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=
+# 관리 화면 저장 방식: local(개발 서버 기본) | github(배포 기본). docs/keystatic.md
+PUBLIC_KEYSTATIC_STORAGE=
+# 배포 빌드에 /keystatic을 넣을지(true). 어댑터(B-03) 뒤에만 켠다. 비밀값 아님(빌드 환경 변수)
+KEYSTATIC_ADMIN=
 # P2
 INGEST_HMAC_SECRET=
 TELEGRAM_BOT_TOKEN=
