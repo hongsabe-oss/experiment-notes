@@ -1,51 +1,65 @@
 /**
  * 분류 사전 — FR-CAT-01, FR-CAT-05.
  * 카테고리는 고정 목록. 슬러그는 URL에 쓰이므로 바꾸면 redirects에 옛 슬러그를 남긴다.
+ * tile은 디자인 시스템 C5의 타일 토큰 이름(src/styles/tokens.css의 --tile-*).
+ * 색 값을 직접 쓰지 않는다. 짝은 디자인 시스템 README의 '카테고리 타일'을 따른다.
+ * 타일 색만으로 구분하지 않고 늘 카테고리 이름 글자와 함께 쓴다.
  */
+export type TileToken =
+  | "tile-lavender"
+  | "tile-peach"
+  | "tile-mint"
+  | "tile-butter"
+  | "tile-sky"
+  | "tile-rose";
+
 export const CATEGORIES = {
   ai: {
     ko: "AI",
     en: "AI",
     desc: "모델, 에이전트, AI 서비스와 정책",
-    color: "#D9CFFF",
+    tile: "tile-lavender",
   },
   dev: {
     ko: "개발",
     en: "Dev",
     desc: "언어·프레임워크, 개발 도구, 오픈소스",
-    color: "#CFF3E4",
+    tile: "tile-mint",
   },
   security: {
     ko: "보안",
     en: "Security",
     desc: "취약점, 침해 사고, 보안 패치·정책",
-    color: "#FFD9C7",
+    tile: "tile-peach",
   },
   infra: {
     ko: "인프라·클라우드",
     en: "Infra",
     desc: "클라우드, 서버, 네트워크, 장애",
-    color: "#DDE9F8",
+    tile: "tile-sky",
   },
   data: {
     ko: "데이터",
     en: "Data",
     desc: "데이터베이스, 분석, 데이터 엔지니어링",
-    color: "#FFF1B8",
+    tile: "tile-sky",
   },
   tools: {
     ko: "도구·생산성",
     en: "Tools",
     desc: "앱·서비스, 업무 자동화",
-    color: "#FFE4EA",
+    tile: "tile-butter",
   },
   it: {
     ko: "IT 일반",
     en: "IT",
     desc: "업계 동향과 그 밖의 IT 소식",
-    color: "#EDEAE2",
+    tile: "tile-rose",
   },
-} as const;
+} as const satisfies Record<
+  string,
+  { ko: string; en: string; desc: string; tile: TileToken }
+>;
 
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_SLUGS = Object.keys(CATEGORIES) as [

@@ -22,8 +22,8 @@ export default defineAstroPaperConfig({
   },
   features: {
     lightAndDarkMode: true,
-    // 동적 OG 이미지 글꼴에 한글이 없어 제목이 네모로 깨진다. 글꼴을 정하는 B-05에서 다시 켠다.
-    dynamicOgImage: false,
+    // 한글 OG: Pretendard 서브셋(src/utils/og/renderOgImage.ts). public/default-og.jpg를 두면 그 파일이 기본 OG가 된다.
+    dynamicOgImage: true,
     showArchives: true,
     showBackButton: true,
     // 저장소 주소가 정해지면 다시 켠다.

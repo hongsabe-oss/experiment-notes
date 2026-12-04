@@ -321,13 +321,13 @@ const ogImage = ogImageUrl
         alt ? `Image preview: ${alt}` : "Image preview"
       );
       overlay.className =
-        "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
+        "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-paper/90 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
 
       const closeButton = document.createElement("button");
       closeButton.type = "button";
       closeButton.setAttribute("aria-label", "Close image preview");
       closeButton.className =
-        "absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded bg-black/50 text-3xl leading-none text-white";
+        "absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded bg-ink/70 text-3xl leading-none text-paper";
       closeButton.innerHTML = "&#10005;";
       closeButton.addEventListener("click", close);
 
