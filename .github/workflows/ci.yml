@@ -1,6 +1,7 @@
 # 모든 PR·main 검사. AstroPaper CI와 설계 키트 ci.yml(TC 묶음 A~D)을 합친 것.
-# 링크·접근성(TC-C: pa11y-ci)과 성능 예산(TC-D: Lighthouse CI)은 설정 파일
-# (.pa11yci.json, lighthouserc.json)이 생기는 B-04에서 켠다.
+# - check(필수): 코드 규칙 + 콘텐츠 스키마(TC-A) + astro check·빌드(TC-B). 실패하면 PR을 막는다.
+# - quality(참고용): 접근성(TC-C: pa11y-ci)과 성능 예산(TC-D: Lighthouse CI).
+#   지금은 결과만 남기고 실패로 막지 않는다. 엄격 적용은 B-25(접근성)·B-26(성능)에서.
 name: CI
 
 permissions:
@@ -11,6 +12,10 @@ on:
   push:
     branches: [main]
   workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -29,7 +34,7 @@ jobs:
           cache: "npm"
 
       - name: "📦 Install dependencies"
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: "🔎 Lint code"
         run: npm run lint
@@ -43,3 +48,94 @@ jobs:
       # validate = 콘텐츠 스키마(TC-A) + astro check + 빌드(TC-B)
       - name: "🚀 콘텐츠 스키마·빌드 (TC-A, TC-B)"
         run: npm run validate
+
+      - name: "📤 빌드 결과 보관 (quality 작업용)"
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+
+  quality:
+    name: 접근성·성능 (참고용, 막지 않음)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # 러너에 깔린 Chrome을 쓴다(브라우저 내려받기 생략).
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+      CHROME_PATH: /usr/bin/google-chrome
+
+    steps:
+      - name: "☁️ Checkout repository"
+        uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: "📦 Install dependencies"
+        run: npm ci --no-audit --no-fund
+
+      - name: "📥 빌드 결과 받기"
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: "🌐 미리보기 서버 켜기"
+        run: |
+          npx astro preview --port 4321 > preview.log 2>&1 &
+          npx --yes wait-on@9 -t 60000 http://localhost:4321/
+
+      - name: "♿ 접근성 검사 (TC-C, pa11y-ci)"
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npx --yes pa11y-ci@5.0.0 --config .pa11yci.json 2>&1 | tee pa11y-report.txt
+
+      - name: "⚡ 성능 예산 (TC-D, Lighthouse CI)"
+        continue-on-error: true
+        run: npx --yes @lhci/cli@0.16.1 autorun
+
+      - name: "📝 결과 요약"
+        if: always()
+        run: |
+          {
+            echo "## 접근성·성능 결과 (참고용)"
+            echo "기준 미달이어도 PR을 막지 않는다. 엄격 적용은 B-25·B-26."
+            echo
+            echo "### pa11y-ci (WCAG2AA)"
+            echo '```'
+            grep -vE '^npm (warn|notice)' pa11y-report.txt 2>/dev/null || echo "결과 없음"
+            echo '```'
+            echo
+            echo "### Lighthouse CI"
+            if [ -f .lighthouseci/reports/manifest.json ]; then
+              node -e '
+                const m = require("./.lighthouseci/reports/manifest.json");
+                const pct = v => (v == null ? "-" : Math.round(v * 100));
+                console.log("| 주소 | 성능 | 접근성 | 권장사항 | SEO |");
+                console.log("|---|---|---|---|---|");
+                for (const r of m) {
+                  const s = r.summary;
+                  console.log(`| ${r.url} | ${pct(s.performance)} | ${pct(s.accessibility)} | ${pct(s["best-practices"])} | ${pct(s.seo)} |`);
+                }'
+            else
+              echo "결과 없음"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "📤 검사 보고서 보관"
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-reports
+          path: |
+            pa11y-report.txt
+            .lighthouseci/reports/
+          retention-days: 14
+          if-no-files-found: ignore

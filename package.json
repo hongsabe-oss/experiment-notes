@@ -53,5 +53,8 @@
     "typescript": "^6.0.3",
     "yaml": "^2",
     "zod": "^4"
+  },
+  "allowScripts": {
+    "esbuild": true
   }
 }
