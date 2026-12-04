@@ -72,6 +72,11 @@
   --tile-sky: #263548;
   --tile-rose: #4a2c35;
 }
+/* 읽기 설정 '가 작게'(B-12). '가 크게'는 아래 easy와 같다 */
+:root[data-size="small"] {
+  --fs-body: 15px;
+  --lh-body: 26px;
+}
 /* 글자 크게·쉽게: 장식 끄기 (ADR-002, R4) */
 :root[data-reading="easy"] {
   --shadow-hard: none;

@@ -61,9 +61,25 @@ export default {
     search: "Search",
     readingSettings: "Reading settings",
     readingDefault: "Default",
-    readingSoon: "Reading settings are coming soon",
     themeLight: "Light",
     themeDark: "Dark",
+  },
+  reading: {
+    reader: "Reading level",
+    size: "Text size",
+    sizeSmall: "Small",
+    sizeNormal: "Normal",
+    sizeLarge: "Large",
+    saved: "Saved on this device",
+    reset: "Reset",
+    close: "Close",
+    easyNote: "Large & easy turns off the grid, handwriting and shadows.",
+    noVariant:
+      "This post has no {{reader}} version yet. Showing the default version.",
+    sharedVariant:
+      "You opened the {{shared}} version from a link. Your setting is {{mine}}.",
+    useMine: "Show my setting ({{mine}})",
+    keepThis: "Keep reading this",
   },
   footer: {
     copyright: "Copyright",
