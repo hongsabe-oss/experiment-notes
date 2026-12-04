@@ -351,12 +351,17 @@ const bundlePath = getAssetPath("pagefind/");
         ([v, n]) => n > 0 || sel[f.key].includes(v)
       );
       for (const [value, n] of values) {
-        const b = el("button", "pill", `${value} ${n}`);
+        // 이름 "유형 노트 1건"이 보이는 글자 "노트 1"을 담게 한다(WCAG 2.5.3)
+        const b = el("button", "pill");
+        b.append(
+          el("span", "sr-only", `${f.label} `),
+          `${value} ${n}`,
+          el("span", "sr-only", "건")
+        );
         b.type = "button";
         b.dataset.key = f.key;
         b.dataset.value = value;
         b.setAttribute("aria-pressed", String(sel[f.key].includes(value)));
-        b.setAttribute("aria-label", `${f.label} ${value}, ${n}건`);
         box.append(b);
       }
     }
