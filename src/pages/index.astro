@@ -1,138 +1,510 @@
 ---
+/**
+ * 홈(B-10, FR-VIEW-01) — 디자인 시스템 C5 '올인원' 배치.
+ * 오늘의 노트(큰 카드) · 실험실 · 최근 고쳐 쓴 노트 · 받아 보기 · 이번 주 스크랩.
+ * 에이전트 요약은 '이번 주 스크랩' 묶음에만 나온다(R1, ADR-006). 다른 칸은 getPosts()라 에이전트 글이 없다.
+ */
 import { getPosts } from "@/utils/posts";
-import { getRelativeLocaleUrl } from "astro:i18n";
-import IconRss from "@/assets/icons/IconRss.svg";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getHomeData } from "@/utils/home";
+import { getVariants, readingMinutes } from "@/utils/entry";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Socials from "@/components/Socials.astro";
-import Card from "@/components/Card.astro";
-import LinkButton from "@/components/LinkButton.astro";
-import { getSortedPosts } from "@/utils/getSortedPosts";
-import { useTranslations } from "@/i18n";
+import { routes } from "@/data/routes";
+import { LAB_STATUSES, STAGES, TYPES } from "@/data/taxonomy";
+import { SITE } from "@/site.config";
 import config from "@/config";
 
-const { socials, posts: postsConfig } = config;
+const posts = getSortedPosts(await getPosts());
+const { hero, lab, recentNotes, digest, week, isThisWeek } =
+  await getHomeData(posts);
 
-const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
-
-const posts = await getPosts();
-const sortedPosts = getSortedPosts(posts);
-const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
-const homePath = getRelativeLocaleUrl(locale, "");
+const heroSrc = hero?.source.data;
+const heroStage =
+  heroSrc && (heroSrc.type === "note" || heroSrc.type === "lab")
+    ? STAGES[heroSrc.stage]
+    : null;
+const heroVariants = hero ? await getVariants(hero) : [];
+const labSrc = lab?.source.data.type === "lab" ? lab.source.data : null;
+const labProgress = labSrc
+  ? labSrc.status === "done"
+    ? 100
+    : (labSrc.progress ?? 0)
+  : 0;
+const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
 ---
 
-<Layout>
+<Layout wide>
   <Header />
-  <main
-    id="main-content"
-    data-layout="index"
-    data-home-path={homePath}
-    class="app-layout my-1"
-  >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        Mingalaba
-      </h1>{" "}
-      <a
-        target="_blank"
-        href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
-        class="inline-block"
-        aria-label="RSS Feed"
-        title="RSS Feed"
-      >
-        <IconRss
-          width={20}
-          height={20}
-          class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
-        />
-        <span class="sr-only">RSS Feed</span>
-      </a>
+  <main id="main-content" class="app-layout home">
+    <h1 class="sr-only">{config.site.title}</h1>
 
-      <p>
-        AstroPaper is a minimal, responsive, accessible and SEO-friendly Astro
-        blog theme. This theme follows best practices and provides accessibility
-        out of the box. Light and dark mode are supported by default. Moreover,
-        additional color schemes can also be configured.
-      </p>
-      <p class="mt-2">
-        Read the blog posts or check{" "}
-        <LinkButton
-          class="hover:text-accent underline decoration-dashed underline-offset-4"
-          href="https://github.com/satnaing/astro-paper#readme"
-        >
-          README
-        </LinkButton>{" "}
-        for more info.
-      </p>
+    <div class="home-grid">
       {
-        socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
-              {t.home.socialLinks}:
+        hero && (
+          <section
+            class="card card-hero home-hero"
+            aria-labelledby="hero-title"
+          >
+            <span class="home-tape" aria-hidden="true" />
+            <div class="home-hero-main">
+              <div class="home-badges">
+                {heroStage && (
+                  <span
+                    class="badge"
+                    style={`--badge-bg: var(--${heroStage.tile})`}
+                  >
+                    {heroStage.ko}
+                  </span>
+                )}
+                {heroSrc?.ai === "assisted" && (
+                  <span class="badge home-badge-ai">AI 보완 · 작성자 검토</span>
+                )}
+                {heroSrc?.ai === "generated" && (
+                  <span class="badge home-badge-ai">AI 생성 · 작성자 검토</span>
+                )}
+              </div>
+              <h2 id="hero-title" class="home-hero-title">
+                <a href={getPostUrl(hero)}>{hero.data.title}</a>
+              </h2>
+              <p class="home-hero-summary">{hero.data.description}</p>
+              {heroVariants.length > 0 && (
+                <p class="home-hero-variants">
+                  {heroVariants
+                    .map(v => SITE.readers[v.reader].label)
+                    .join(" · ")}
+                  판도 있어요
+                </p>
+              )}
             </div>
-            <Socials />
-          </div>
+            <div class="home-hero-side">
+              <p class="home-pen" aria-hidden="true">
+                ← 오늘의 노트!
+              </p>
+              <a class="home-read" href={getPostUrl(hero)}>
+                <span>읽기 · {readingMinutes(hero.source.body)}분</span>
+                <IconArrowRight class="home-arrow" aria-hidden="true" />
+                <span class="sr-only">: {hero.data.title}</span>
+              </a>
+            </div>
+          </section>
         )
       }
-    </section>
 
-    {
-      featuredPosts.length > 0 && (
-        <section
-          id="featured"
-          class:list={[
-            "pt-12 pb-6",
-            { "border-border border-b": recentPosts.length > 0 },
-          ]}
-        >
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.featured}
-          </h2>
-          <ul>
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
+      {
+        lab && labSrc && (
+          <section
+            class="card home-lab"
+            style="--card-bg: var(--tile-lavender)"
+            aria-labelledby="lab-title"
+          >
+            <div class="home-badges">
+              <span class="badge">실험실 · {labSrc.expId}</span>
+              <span
+                class="badge"
+                style={`--badge-bg: var(--${LAB_STATUSES[labSrc.status].tile})`}
+              >
+                {LAB_STATUSES[labSrc.status].ko}
+              </span>
+            </div>
+            <h2 id="lab-title" class="home-card-title">
+              <a href={getPostUrl(lab)}>{lab.data.title}</a>
+            </h2>
+            <div
+              class="home-bar"
+              data-status={labSrc.status}
+              role="progressbar"
+              aria-label="실험 진행도"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={labProgress}
+              aria-valuetext={`${LAB_STATUSES[labSrc.status].ko} · 진행도 ${labProgress}%`}
+            >
+              <span style={`width: ${labProgress}%`} />
+            </div>
+            <p class="home-pen home-pen-deep" aria-hidden="true">
+              실패도 그대로 공개!
+            </p>
+          </section>
+        )
+      }
 
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.recentPosts}
-          </h2>
-          <ul>
-            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
+      {
+        recentNotes.length > 0 && (
+          <section class="card home-recent" aria-labelledby="recent-title">
+            <h2 id="recent-title" class="home-label">
+              최근 고쳐 쓴 노트
+            </h2>
+            <ul>
+              {recentNotes.map(p => {
+                const s = p.source.data;
+                const st =
+                  s.type === "note" || s.type === "lab"
+                    ? STAGES[s.stage]
+                    : null;
+                return (
+                  <li>
+                    <a href={getPostUrl(p)}>{p.data.title}</a>
+                    {st && (
+                      <span
+                        class="badge"
+                        style={`--badge-bg: var(--${st.tile})`}
+                      >
+                        {st.ko}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )
+      }
 
-    <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
-        {t.home.allPosts}
-        <IconArrowRight class="inline-block rtl:-rotate-180" />
-      </LinkButton>
+      <section
+        class="card home-subscribe"
+        style="--card-bg: var(--tile-peach)"
+        aria-labelledby="subscribe-title"
+      >
+        <h2 id="subscribe-title" class="home-card-title">매주 받아 보기</h2>
+        <p>고른 소식과 내 한마디를 한 주에 한 번 묶어요.</p>
+        <div class="home-subscribe-links">
+          <a class="home-read" href={routes.rss()}>
+            <span>RSS로 받기</span><IconArrowRight
+              class="home-arrow"
+              aria-hidden="true"
+            />
+          </a>
+          {
+            digest && (
+              <a class="home-text-link" href={getPostUrl(digest)}>
+                지난 다이제스트: {digest.data.title}
+              </a>
+            )
+          }
+        </div>
+        <p class="home-note">이메일·텔레그램 구독은 준비 중이에요.</p>
+      </section>
+
+      {
+        week.length > 0 && (
+          <section class="card home-scrap" aria-labelledby="scrap-title">
+            <div class="home-scrap-head">
+              <h2 id="scrap-title" class="home-label">
+                {isThisWeek ? "이번 주 스크랩" : "최근 스크랩"} · 고른 소식과 내
+                한마디
+              </h2>
+            </div>
+            <ul class="home-notes">
+              {week.map((item, i) => (
+                <li
+                  class="home-note-card"
+                  style={`--card-bg: var(--${tiles[i % tiles.length]}); --tilt: ${i % 2 ? 1 : -1}deg`}
+                >
+                  <span class="home-pin" aria-hidden="true" />
+                  {item.kind === "scrap" &&
+                  item.post.source.data.type === "scrap" ? (
+                    <>
+                      <span class="home-note-kind">
+                        {TYPES.scrap.ko} ·{" "}
+                        {item.post.source.data.source.publisher}
+                      </span>
+                      <a class="home-note-title" href={getPostUrl(item.post)}>
+                        {item.post.data.title}
+                      </a>
+                      <span class="home-pen home-pen-deep home-note-comment">
+                        → {item.post.source.data.comment}
+                      </span>
+                    </>
+                  ) : item.kind === "agent" ? (
+                    <>
+                      <span class="home-note-kind">
+                        {TYPES.agent.ko} · AI 생성
+                      </span>
+                      <a
+                        class="home-note-title"
+                        href={item.entry.data.sources[0].url}
+                        rel="noopener"
+                      >
+                        {item.entry.data.title}
+                        <span class="sr-only">
+                          (원문: {item.entry.data.sources[0].publisher})
+                        </span>
+                      </a>
+                      <span class="home-note-summary">
+                        {item.entry.data.summary}
+                      </span>
+                      {item.entry.data.promoted &&
+                      item.entry.data.authorComment ? (
+                        <span class="home-pen home-pen-deep home-note-comment">
+                          → {item.entry.data.authorComment}
+                        </span>
+                      ) : (
+                        <span class="home-note-unreviewed">
+                          작성자 한마디 전 · 출처{" "}
+                          {item.entry.data.sources[0].publisher}
+                        </span>
+                      )}
+                    </>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
     </div>
   </main>
   <Footer />
 </Layout>
 
-<script>
-  document.addEventListener("astro:page-load", () => {
-    const indexLayout = (document.querySelector("#main-content") as HTMLElement)
-      ?.dataset;
-    const baseRoot = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-    if (indexLayout?.layout) {
-      sessionStorage.setItem("backUrl", indexLayout.homePath ?? baseRoot);
-    }
-  });
-</script>
+<style>
+  .home {
+    padding-block: var(--space-2) var(--space-10);
+  }
+  .home-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-4);
+  }
+  .home-hero,
+  .home-scrap {
+    grid-column: 1 / -1;
+  }
+  .home-hero {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-6) var(--space-10);
+    padding: clamp(var(--space-6), 4vw, var(--space-10));
+  }
+  /* 마스킹 테이프(장식) */
+  .home-tape {
+    position: absolute;
+    top: -13px;
+    left: 12%;
+    width: 120px;
+    height: 26px;
+    background: var(--highlighter);
+    opacity: 0.85;
+    transform: rotate(-4deg);
+  }
+  .home-hero-main {
+    flex: 999 1 28rem;
+    min-width: 0;
+  }
+  .home-hero-side {
+    flex: 1 1 14rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .home-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .home-badge-ai {
+    border-style: dashed;
+  }
+  .home-hero-title {
+    margin-block-start: var(--space-4);
+    font-size: clamp(var(--fs-h1), 5.2vw, 56px);
+    line-height: 1.14;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+  }
+  .home-hero-title a,
+  .home-card-title a,
+  .home-recent a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .home-hero-title a:hover,
+  .home-card-title a:hover,
+  .home-recent a:hover,
+  .home-note-title:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .home-hero-summary {
+    margin-block-start: var(--space-2);
+    max-width: var(--measure);
+    color: var(--muted);
+  }
+  .home-hero-variants {
+    margin-block-start: var(--space-2);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
+  }
+  .home-pen {
+    margin: 0;
+    color: var(--red-pen);
+    font-family: var(--font-pen);
+    font-size: var(--fs-pen-note);
+    line-height: var(--lh-pen-note);
+    transform: rotate(-2deg);
+  }
+  .home-pen-deep {
+    color: var(--red-pen-deep);
+  }
+  .home-read {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 54px;
+    padding-inline: var(--space-6);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .home-arrow {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .home-read:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .home-lab,
+  .home-subscribe {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .home-card-title {
+    font-size: var(--fs-body-large);
+    line-height: 1.35;
+    font-weight: 800;
+  }
+  .home-bar {
+    height: 12px;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .home-bar span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+  }
+  .home-bar[data-status="failed"] span {
+    background: var(--red-pen-deep);
+  }
+  .home-label {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 800;
+  }
+  .home-recent ul {
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-recent li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    border-block-end: var(--stroke) dashed var(--grid);
+    font-weight: 600;
+  }
+  .home-recent li:last-child {
+    border-block-end: 0;
+  }
+  .home-subscribe p {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .home-subscribe-links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .home-text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: var(--fs-meta);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .home-note {
+    color: var(--ink);
+  }
+
+  .home-notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+    gap: var(--space-6) var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* 포스트잇: 살짝 기울이고 핀을 꽂는다(장식). 글자 크게·쉽게에서는 끈다 */
+  .home-note-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-4) var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-hard);
+    transform: rotate(var(--tilt));
+  }
+  .home-pin {
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--red-pen);
+  }
+  .home-note-kind {
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+    font-weight: 800;
+  }
+  .home-note-title {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .home-note-summary {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .home-note-comment {
+    transform: none;
+  }
+  .home-note-unreviewed {
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+    font-style: italic;
+  }
+
+  :global([data-reading="easy"]) .home-tape,
+  :global([data-reading="easy"]) .home-pin {
+    display: none;
+  }
+  :global([data-reading="easy"]) .home-pen,
+  :global([data-reading="easy"]) .home-note-card {
+    transform: none;
+  }
+</style>
