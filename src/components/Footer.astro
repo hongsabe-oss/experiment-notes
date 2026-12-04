@@ -28,7 +28,7 @@ const links = [
     ? [
         {
           label: t.nav.archives,
-          href: getRelativeLocaleUrl(locale, "archives"),
+          href: getRelativeLocaleUrl(locale, "archives").replace(/\/+$/, ""),
         },
       ]
     : []),

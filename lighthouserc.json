@@ -3,7 +3,7 @@
     "collect": {
       "url": [
         "http://localhost:4321/",
-        "http://localhost:4321/posts/agent-division/"
+        "http://localhost:4321/notes/agent-division/"
       ],
       "numberOfRuns": 1,
       "settings": {

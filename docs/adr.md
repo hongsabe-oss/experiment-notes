@@ -56,3 +56,15 @@
 ## ADR-012 Keystatic이 Workers에서 안 돌면 관리 화면만 분리
 - 상태: 조건부 (B-30 시험 결과로 확정)
 - 결정: B-30 시험에서 GitHub 모드 저장→커밋이 실패하면, 공개 사이트는 Workers에 두고 관리 화면만 Hostinger(Node) 또는 Vercel Hobby로 분리한다. 최후 수단은 노트북 로컬 모드.
+
+## ADR-013~015 관리 앱(Android)
+- 상태: 관리 앱 설계서에 기록(https://claude.ai/artifact/Topn8oV64bVwQKko3yZDFY). 여기엔 요약만 둔다.
+- ADR-013: 관리 앱은 네이티브 Kotlin 앱으로 만든다.
+- ADR-014: 앱에서 쓴 글은 GitHub API로 저장소에 직접 커밋한다.
+- ADR-015: 수집함 API는 Hostinger의 헤르메스 옆에 두고, 승인하면 `/api/ingest`로 게시한다.
+
+## ADR-016 주소 끝에 슬래시를 붙이지 않는다
+- 상태: 확정 (2026-12-04, B-08)
+- 맥락: `routes.ts`는 `/notes/<slug>`처럼 끝 슬래시 없는 주소를 만든다. Astro 정적 빌드는 `/notes/<slug>/index.html`을 쓰고, Cloudflare 정적 파일의 기본값은 슬래시 없는 주소를 슬래시 붙은 주소로 넘긴다. 그러면 canonical이 리다이렉트되는 주소를 가리킨다.
+- 결정: canonical·사이트맵·화면 링크는 끝 슬래시 없이(루트 `/`만 예외). `wrangler.jsonc`의 `assets.html_handling`을 `drop-trailing-slash`로 두어 `/notes/<slug>`가 바로 200으로 열리고 `/notes/<slug>/`는 슬래시 없는 주소로 넘어가게 한다. 빌드 형식(`build.format`)은 그대로 둔다.
+- 결과: 옛 AstroPaper 주소 `/posts/<slug>`는 `dist/_redirects`(빌드가 생성)로 새 주소에 301. 미리보기(`astro preview`)는 슬래시가 붙은 주소로도 열린다.

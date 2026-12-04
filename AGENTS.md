@@ -13,7 +13,7 @@ AI·IT 지식, 실험 기록, 고른 소식을 기록하고 공유하는 개인 
 - 디자인 시스템 "실험노트 C5": https://claude.ai/artifact/GuP7STR6nfK8LZakdki3o6
 - 화면 설계(캔버스 "P1 화면 설계" 페이지): https://claude.ai/artifact/71AkNhw3k99P6xZoUsZFDe
 - 호스팅·설치 구성 계획: https://claude.ai/artifact/MXmVTs7FitktgoCtFAvFqv
-- 결정 기록: `docs/adr.md` (ADR-001~012)
+- 결정 기록: `docs/adr.md` (ADR-001~016)
 
 링크가 열리지 않으면 이 파일과 `docs/`만으로 일한다. 추측으로 설계를 바꾸지 않는다.
 

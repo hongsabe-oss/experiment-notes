@@ -66,6 +66,8 @@ export const routes = {
   takedown: () => `/contact#takedown`,
   llms: () => `/llms.txt`,
   admin: () => `/keystatic`, // /admin 은 /keystatic 으로 301 (ADR-010)
+  /** 옛 AstroPaper 글 주소. 새 주소로 301만 한다(B-08). 새 링크에 쓰지 않는다 */
+  legacyPost: (slug: string) => `/posts/${slug}`,
 };
 
 /** canonical: 독자판·쿼리는 떼고 원문 주소. 번역본은 자기 언어 주소가 canonical(hreflang으로 짝). */

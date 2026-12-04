@@ -1,14 +1,14 @@
 ---
 import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
-import { getPostUrl } from "@/utils/getPostPaths";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
 type AdjacentPost = {
   id: string;
   title: string;
-  filePath: string | undefined;
+  /** routes.entry()로 만든 주소 */
+  href: string;
 } | null;
 
 type Props = {
@@ -24,14 +24,11 @@ const t = useTranslations(locale);
 <div data-pagefind-ignore class="my-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
   {
     prevPost && (
-      <a
-        href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
-        class="flex w-full gap-1 hover:opacity-75"
-      >
+      <a href={prevPost.href} class="flex w-full gap-1 hover:opacity-75">
         <IconArrowLeft class="inline-block flex-none rtl:rotate-180" />
         <div>
           <span>{t.post.previousPost}</span>
-          <div class="text-accent/85 text-sm">{prevPost.title}</div>
+          <div class="text-accent text-sm">{prevPost.title}</div>
         </div>
       </a>
     )
@@ -39,12 +36,12 @@ const t = useTranslations(locale);
   {
     nextPost && (
       <a
-        href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
+        href={nextPost.href}
         class="flex w-full justify-end gap-1 text-end hover:opacity-75 sm:col-start-2"
       >
         <div>
           <span>{t.post.nextPost}</span>
-          <div class="text-accent/85 text-sm">{nextPost.title}</div>
+          <div class="text-accent text-sm">{nextPost.title}</div>
         </div>
         <IconArrowRight class="inline-block flex-none rtl:rotate-180" />
       </a>
