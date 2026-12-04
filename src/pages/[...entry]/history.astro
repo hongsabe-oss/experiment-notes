@@ -36,7 +36,6 @@ const version = src.type === "note" || src.type === "lab" ? src.version : null;
 const entryHref = getPostUrl(post);
 const pageTitle = `수정 이력 · ${post.data.title}`;
 const sign = { add: "+", del: "−", ctx: " ", hunk: "" } as const;
-const kindName = { add: "추가", del: "삭제", ctx: "", hunk: "" } as const;
 ---
 
 <Layout
@@ -159,13 +158,11 @@ const kindName = { add: "추가", del: "삭제", ctx: "", hunk: "" } as const;
                 >
                   {v.lines.map(l => (
                     <div class={`diff-line diff-${l.kind}`}>
-                      {kindName[l.kind] && (
-                        <span class="sr-only">{kindName[l.kind]}: </span>
-                      )}
-                      <span class="diff-sign" aria-hidden="true">
-                        {sign[l.kind]}
+                      <span class="diff-text">
+                        {l.kind === "hunk"
+                          ? l.text
+                          : `${sign[l.kind]} ${l.text}`}
                       </span>
-                      <span class="diff-text">{l.text}</span>
                     </div>
                   ))}
                   {v.truncated && (
@@ -342,13 +339,8 @@ const kindName = { add: "추가", del: "삭제", ctx: "", hunk: "" } as const;
     min-width: max-content;
     white-space: pre;
   }
-  .diff-sign {
-    flex: none;
-    width: 2ch;
-    padding-inline-start: var(--space-1);
-    font-weight: 700;
-  }
   .diff-text {
+    padding-inline-start: var(--space-1);
     padding-inline-end: var(--space-2);
   }
   .diff-hunk {
