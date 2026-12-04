@@ -2,6 +2,8 @@
 /**
  * 수정 이력(B-14, FR-VIEW-04) — /<유형>/<slug>/history
  * 글 파일의 Git 기록으로 버전 목록을 만들고, 버전마다 바로 앞 버전과의 변경점을 펼쳐 볼 수 있다.
+ * 두 버전을 골라 비교할 수도 있다: 버전마다 전체 내용을 페이지에 JSON으로 넣고 브라우저에서 줄 단위로 비교한다.
+ * 고른 버전은 주소 쿼리(?from=1&to=3)에 남아 공유할 수 있다.
  * 검색 결과에 같은 글이 겹치지 않게 noindex, 사이트맵에서도 뺀다(astro.config.ts).
  */
 import Layout from "@/layouts/Layout.astro";
@@ -10,7 +12,7 @@ import Footer from "@/components/Footer.astro";
 import { getPosts, type Post } from "@/utils/posts";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getEntryParam, getPostUrl } from "@/utils/getPostPaths";
-import { getHistory } from "@/utils/history";
+import { getHistory, getVersionTexts } from "@/utils/history";
 import { fullDate } from "@/utils/entry";
 import { routes } from "@/data/routes";
 import { TYPES } from "@/data/taxonomy";
@@ -36,6 +38,18 @@ const version = src.type === "note" || src.type === "lab" ? src.version : null;
 const entryHref = getPostUrl(post);
 const pageTitle = `수정 이력 · ${post.data.title}`;
 const sign = { add: "+", del: "−", ctx: " ", hunk: "" } as const;
+// 두 버전 비교(오래된 것이 v1). 내용을 읽지 못한 버전은 고를 수 없다
+const texts = getVersionTexts(versions);
+const choices = versions
+  .map((v, i) => ({
+    n: versions.length - i,
+    label: `v${versions.length - i} · ${fullDate(v.date)} · ${v.subject}`,
+    text: texts[i],
+  }))
+  .filter(c => c.text !== null);
+const compareData = JSON.stringify(
+  Object.fromEntries(choices.map(c => [c.n, c.text]))
+);
 ---
 
 <Layout
@@ -122,6 +136,57 @@ const sign = { add: "+", del: "−", ctx: " ", hunk: "" } as const;
       )
     }
 
+    {
+      choices.length >= 2 && (
+        <section
+          class="card history-compare"
+          aria-labelledby="compare-label"
+          data-compare
+        >
+          <h2 id="compare-label">두 버전 비교</h2>
+          <form class="compare-form" data-compare-form>
+            <label>
+              <span>기준 버전</span>
+              <select name="from">
+                {choices.map((c, k) => (
+                  <option value={c.n} selected={k === 1}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>비교할 버전</span>
+              <select name="to">
+                {choices.map((c, k) => (
+                  <option value={c.n} selected={k === 0}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" class="pill">
+              비교하기
+            </button>
+          </form>
+          <p class="compare-summary" data-compare-summary aria-live="polite" />
+          <div
+            class="history-diff"
+            role="region"
+            tabindex="0"
+            aria-label="고른 두 버전의 변경점"
+            data-compare-result
+            hidden
+          />
+          <script
+            type="application/json"
+            data-compare-texts
+            set:html={compareData.replace(/</g, "\\u003c")}
+          />
+        </section>
+      )
+    }
+
     <h2 class="history-list-title">버전 목록 <span>(최신 순)</span></h2>
     {
       versions.length === 0 ? (
@@ -184,6 +249,98 @@ const sign = { add: "+", del: "−", ctx: " ", hunk: "" } as const;
   <Footer />
 </Layout>
 
+<script>
+  import { countChanges, diffLines, toHunks } from "@/utils/lineDiff";
+
+  const SIGN = { add: "+", del: "−", ctx: " " } as const;
+  const NL = "\n";
+
+  function line(kind: string, text: string) {
+    const row = document.createElement("div");
+    row.className = `diff-line diff-${kind}`;
+    const span = document.createElement("span");
+    span.className = "diff-text";
+    span.textContent = text;
+    row.append(span);
+    return row;
+  }
+
+  function init() {
+    const root = document.querySelector<HTMLElement>("[data-compare]");
+    if (!root || root.dataset.ready === "1") return;
+    root.dataset.ready = "1";
+    const form = root.querySelector<HTMLFormElement>("[data-compare-form]")!;
+    const summary = root.querySelector<HTMLElement>("[data-compare-summary]")!;
+    const result = root.querySelector<HTMLElement>("[data-compare-result]")!;
+    const texts = JSON.parse(
+      root.querySelector("[data-compare-texts]")?.textContent ?? "{}"
+    ) as Record<string, string>;
+    const from = form.elements.namedItem("from") as HTMLSelectElement;
+    const to = form.elements.namedItem("to") as HTMLSelectElement;
+
+    const run = (updateUrl: boolean) => {
+      const a = from.value;
+      const b = to.value;
+      result.replaceChildren();
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("from", a);
+        url.searchParams.set("to", b);
+        history.replaceState(history.state, "", url);
+      }
+      if (a === b) {
+        summary.textContent = "같은 버전을 골랐어요. 다른 버전을 골라 주세요.";
+        result.hidden = true;
+        return;
+      }
+      const ops = diffLines(
+        (texts[a] ?? "").split(NL),
+        (texts[b] ?? "").split(NL)
+      );
+      if (!ops) {
+        summary.textContent =
+          "글이 너무 길어서 여기서는 비교하지 못해요. 저장소에서 비교해 주세요.";
+        result.hidden = true;
+        return;
+      }
+      const { added, removed } = countChanges(ops);
+      if (added + removed === 0) {
+        summary.textContent = `v${a}와 v${b}의 내용이 같아요.`;
+        result.hidden = true;
+        return;
+      }
+      summary.textContent = `v${a} → v${b}: ${added}줄 추가, ${removed}줄 삭제`;
+      for (const h of toHunks(ops)) {
+        result.append(
+          line("hunk", `v${a} ${h.fromLine}줄 · v${b} ${h.toLine}줄`)
+        );
+        for (const op of h.lines) {
+          result.append(line(op.kind, `${SIGN[op.kind]} ${op.text}`));
+        }
+      }
+      result.hidden = false;
+    };
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      run(true);
+    });
+
+    // 주소에 고른 버전이 있으면 바로 보여 준다(공유한 링크)
+    const params = new URL(window.location.href).searchParams;
+    const qa = params.get("from");
+    const qb = params.get("to");
+    if (qa && qb && qa in texts && qb in texts) {
+      from.value = qa;
+      to.value = qb;
+      run(false);
+    }
+  }
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>
+
 <style>
   .history-page {
     display: flex;
@@ -245,11 +402,11 @@ const sign = { add: "+", del: "−", ctx: " ", hunk: "" } as const;
     font-weight: 700;
   }
   .mark-add,
-  .diff-add {
+  :global(.diff-add) {
     background: var(--tile-mint);
   }
   .mark-del,
-  .diff-del {
+  :global(.diff-del) {
     background: var(--tile-peach);
   }
   .history-revisions h2,
@@ -334,18 +491,61 @@ const sign = { add: "+", del: "−", ctx: " ", hunk: "" } as const;
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
   }
-  .diff-line {
+  .history-diff :global(.diff-line) {
     display: flex;
     min-width: max-content;
     white-space: pre;
   }
-  .diff-text {
+  .history-diff :global(.diff-text) {
     padding-inline-start: var(--space-1);
     padding-inline-end: var(--space-2);
   }
-  .diff-hunk {
+  .history-diff :global(.diff-hunk) {
     color: var(--muted);
     background: var(--paper);
+  }
+  .history-compare h2 {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    font-weight: 800;
+  }
+  .compare-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: var(--space-2);
+  }
+  .compare-form label {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
+  }
+  .compare-form select {
+    min-height: 44px;
+    width: 100%;
+    padding-inline: var(--space-2);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+  .compare-form select:focus-visible {
+    outline: var(--focus-ring-width) solid var(--ink);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .compare-summary:not(:empty) {
+    margin-block-start: var(--space-2);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
   }
   .diff-cut {
     padding: var(--space-2);
