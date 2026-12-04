@@ -23,6 +23,27 @@ export default {
     previousPost: "Previous Post",
     nextPost: "Next Post",
   },
+  entry: {
+    breadcrumb: "Breadcrumb",
+    published: "Published",
+    updated: "Updated",
+    minutes: "{{n}} min",
+    stageLabel: "Growth stage",
+    aiLabel: "AI note",
+    aiAssisted:
+      "Written by the author and polished with AI. Last review: author.",
+    aiGenerated: "Drafted by AI and reviewed by the author.",
+    aiDerived:
+      "This version was made by AI from the original and checked by the author on {{date}}.",
+    otherVersions: "Other versions",
+    staleNotice:
+      "The original is newer than this version. Check the default version for changes.",
+    toc: "Contents",
+    related: "Read next",
+    tags: "Tags",
+    license: "CC BY 4.0",
+    revisionNote: "{{date}} edit: {{note}}",
+  },
   pagination: {
     prev: "Prev",
     next: "Next",

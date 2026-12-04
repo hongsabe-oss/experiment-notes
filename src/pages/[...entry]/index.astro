@@ -1,108 +1,94 @@
 ---
+/**
+ * 글 상세(B-09) — 화면 설계 "P1-1 글 상세"(C5).
+ * 성장 단계 배지·AI 표시·이 글의 다른 판·목차·수정일·태그·이어 읽기.
+ * 본문 단은 --measure(720px). 독자판은 같은 주소 + ?v=<reader>로 보여 주고 canonical은 원문(ADR-003).
+ */
 import { render } from "astro:content";
 import { getPosts, type Post } from "@/utils/posts";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Datetime from "@/components/Datetime.astro";
-import Tag from "@/components/Tag.astro";
+import StageBadge from "@/components/entry/StageBadge.astro";
 import {
   getCanonicalUrl,
   getEntryParam,
   getPostUrl,
 } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import {
+  fullDate,
+  getRelated,
+  getVariants,
+  readingMinutes,
+  shortDate,
+} from "@/utils/entry";
 import { slugifyStr } from "@/utils/slugify";
-import { toTransitionName } from "@/utils/toTransitionName";
-import EditPost from "./_components/EditPost.astro";
-import ShareLinks from "./_components/ShareLinks.astro";
-import BackButton from "./_components/BackButton.astro";
-import BackToTopButton from "./_components/BackToTopButton.astro";
-import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
-import PostToc from "./_components/PostToc.astro";
-import PostEnd from "@/custom/PostEnd.astro";
+import { routes } from "@/data/routes";
+import { CATEGORIES, TYPES } from "@/data/taxonomy";
+import { SITE } from "@/site.config";
+import { tplStr, useTranslations } from "@/i18n";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  const sortedPosts = getSortedPosts(posts);
-
-  return sortedPosts.map((post, index) => ({
+  const posts = getSortedPosts(await getPosts());
+  return posts.map(post => ({
     params: { entry: getEntryParam(post) },
-    props: {
-      post,
-      // sortedPosts is newest-first, so "older" (prev) is a higher index
-      // and "newer" (next) is a lower index.
-      prevPost:
-        index < sortedPosts.length - 1
-          ? {
-              id: sortedPosts[index + 1].id,
-              title: sortedPosts[index + 1].data.title,
-              href: getPostUrl(sortedPosts[index + 1]),
-            }
-          : null,
-      nextPost:
-        index > 0
-          ? {
-              id: sortedPosts[index - 1].id,
-              title: sortedPosts[index - 1].data.title,
-              href: getPostUrl(sortedPosts[index - 1]),
-            }
-          : null,
-    },
+    props: { post, related: getRelated(post, posts) },
   }));
 }
 
-type AdjacentPost = {
-  id: string;
-  title: string;
-  href: string;
-} | null;
+type Props = { post: Post; related: Post[] };
 
-type Props = {
-  post: Post;
-  prevPost: AdjacentPost;
-  nextPost: AdjacentPost;
-};
-
-const { post, prevPost, nextPost } = Astro.props;
+const { post, related } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
-
-const {
-  title,
-  description,
-  ogImage: initOgImage,
-  canonicalURL: customCanonical,
-  pubDatetime,
-  modDatetime,
-  timezone,
-  tags,
-  hideEditPost,
-  hideToc,
-} = post.data;
+const t = useTranslations(locale);
+const src = post.source.data;
 
 const { Content, headings } = await render(post.source);
-const tocHeadings = config.features.toc && !hideToc ? headings : [];
+const variants = await Promise.all(
+  (await getVariants(post)).map(async v => ({
+    ...v,
+    Content: (await render(v.entry)).Content,
+  }))
+);
+
+const { title, description, pubDatetime, modDatetime, tags } = post.data;
+const minutes = readingMinutes(post.source.body);
+const isModified = !!modDatetime && modDatetime > pubDatetime;
+
+// 목차: h2·h3만, 2개 이상일 때(독자판으로 바꾸면 숨긴다)
+const tocItems = headings.filter(h => h.depth >= 2 && h.depth <= 3);
+const showToc = tocItems.length >= 2;
+
+// 빨간 펜 메모: 가장 최근에 크게 고친 기록(노트만 revisions가 있다)
+const lastRevision =
+  src.type === "note" && src.revisions.length > 0
+    ? [...src.revisions].sort((a, b) => b.at.getTime() - a.at.getTime())[0]
+    : undefined;
+
+const stage = src.type === "note" || src.type === "lab" ? src.stage : null;
+
+const aiText =
+  src.ai === "assisted"
+    ? t.entry.aiAssisted
+    : src.ai === "generated"
+      ? t.entry.aiGenerated
+      : null;
 
 let ogImageUrl: string | undefined;
-
-if (typeof initOgImage === "string") {
-  ogImageUrl = initOgImage;
-} else if (initOgImage?.src) {
-  ogImageUrl = initOgImage.src;
-}
-
-if (!ogImageUrl && config.features.dynamicOgImage) {
+if (config.features.dynamicOgImage) {
   ogImageUrl = `${getPostUrl(post, locale)}/index.png`;
 }
-
-// canonical은 늘 원문 주소다. ?v=<독자판>으로 열어도 같다(ADR-003, NFR-13).
-const canonicalURL =
-  customCanonical ?? getCanonicalUrl(post, Astro.site, locale);
-
 const ogImage = ogImageUrl
   ? new URL(ogImageUrl, Astro.url.origin).href
   : undefined;
+// canonical은 늘 원문 주소다. ?v=<독자판>으로 열어도 같다(ADR-003, NFR-13).
+const canonicalURL = getCanonicalUrl(post, Astro.site, locale);
+
+const tagHref = (tag: string) =>
+  getRelativeLocaleUrl(locale, `tags/${slugifyStr(tag)}`).replace(/\/+$/, "");
 ---
 
 <PostLayout
@@ -112,555 +98,504 @@ const ogImage = ogImageUrl
   canonicalURL={canonicalURL}
   pubDatetime={pubDatetime}
   modDatetime={modDatetime}
+  wide
 >
   <Header />
 
-  <BackButton />
-
-  <main
-    id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
-    data-pagefind-body
-  >
-    <h1
-      style={{ viewTransitionName: toTransitionName(post.id) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
-    >
-      {title}
-    </h1>
-
-    <div class="my-2 flex items-center gap-2">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
-      <span
-        aria-hidden="true"
-        class:list={[
-          "text-muted-foreground max-sm:hidden",
-          { hidden: !config.features.editPost?.enabled || hideEditPost },
-        ]}
+  <main id="main-content" class="app-layout entry-page">
+    <nav aria-label={t.entry.breadcrumb} class="entry-crumb">
+      <a href={routes.home()}>{t.nav.home}</a>
+      <span aria-hidden="true">›</span>
+      <span>{CATEGORIES[post.data.category as keyof typeof CATEGORIES].ko}</span
       >
-        |
-      </span>
-      <EditPost {hideEditPost} {post} class="max-sm:hidden" />
-    </div>
+      <span aria-hidden="true">›</span>
+      <span>{TYPES[post.data.type].ko}</span>
+    </nav>
 
-    <div class="post-body mt-8">
-      <PostToc headings={tocHeadings} />
-      <article
-        id="article"
-        class:list={[
-          "w-full",
-          "app-prose max-w-app",
-          "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
-        ]}
-      >
-        <Content />
-      </article>
-    </div>
+    <div class="entry-grid">
+      <article class="card card-hero entry-card" data-pagefind-body>
+        <div class="entry-meta">
+          <span class="badge">{TYPES[post.data.type].ko}</span>
+          {stage && <StageBadge stage={stage} id="stage-tip" />}
+          <span class="entry-dates">
+            <time datetime={pubDatetime.toISOString()}>
+              {`${fullDate(pubDatetime)} ${t.entry.published}`}
+            </time>
+            {
+              isModified && modDatetime && (
+                <>
+                  {" · "}
+                  <time datetime={modDatetime.toISOString()}>
+                    {shortDate(modDatetime, pubDatetime)} {t.entry.updated}
+                  </time>
+                </>
+              )
+            }
+            {" · "}{tplStr(t.entry.minutes, { n: minutes })}
+          </span>
+        </div>
 
-    <hr class="my-8 border-dashed" />
+        <h1 class="entry-title" data-entry-title data-original-title={title}>
+          {title}
+        </h1>
 
-    <BackToTopButton headings={tocHeadings} />
+        {
+          aiText && (
+            <p class="entry-ai" data-ai-original>
+              <b>{t.entry.aiLabel}</b> {aiText}
+            </p>
+          )
+        }
 
-    <div class="sm:my-8 sm:flex sm:items-start sm:justify-between sm:gap-8">
-      <div class="mt-4 mb-8 flex items-start justify-between gap-4 sm:my-0">
-        <ul class="flex flex-wrap gap-4">
+        {
+          variants.length > 0 && (
+            <nav class="entry-versions" aria-label={t.entry.otherVersions}>
+              <span class="entry-versions-label" aria-hidden="true">
+                {t.entry.otherVersions}
+              </span>
+              <a
+                class="pill"
+                href={routes.entry(post.data.type, post.id)}
+                data-reader="original"
+                aria-current="page"
+              >
+                {SITE.readers.original.label}
+              </a>
+              {variants.map(v => (
+                <a
+                  class="pill"
+                  href={routes.entry(post.data.type, post.id, "ko", v.reader)}
+                  data-reader={v.reader}
+                >
+                  {SITE.readers[v.reader].label}
+                </a>
+              ))}
+            </nav>
+          )
+        }
+
+        <div id="article" class="app-prose entry-body">
+          <div data-variant="original">
+            <Content />
+          </div>
           {
-            tags.map(tag => (
-              <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
+            variants.map(v => (
+              <div
+                data-variant={v.reader}
+                data-title={v.entry.data.title}
+                data-pagefind-ignore
+                hidden
+              >
+                <p class="entry-ai not-prose">
+                  <b>{t.entry.aiLabel}</b>{" "}
+                  {tplStr(t.entry.aiDerived, {
+                    date: v.entry.data.reviewedAt
+                      ? fullDate(v.entry.data.reviewedAt)
+                      : "-",
+                  })}
+                </p>
+                {v.stale && (
+                  <p class="entry-stale not-prose" role="note">
+                    {t.entry.staleNotice}
+                  </p>
+                )}
+                <v.Content />
+              </div>
             ))
           }
-        </ul>
-        <EditPost class="flex-none sm:hidden" {hideEditPost} {post} />
-      </div>
+        </div>
 
-      <ShareLinks />
+        {
+          src.type === "scrap" && (
+            <section class="entry-source" aria-label="원문">
+              <p>
+                <b>원문</b>{" "}
+                <a href={src.source.url} rel="noopener">
+                  {src.source.title}
+                </a>{" "}
+                · {src.source.publisher} · {fullDate(src.source.publishedAt)}
+              </p>
+              <p class="entry-pen">→ {src.comment}</p>
+            </section>
+          )
+        }
+
+        {
+          tags.length > 0 && (
+            <ul class="entry-tags" aria-label={t.entry.tags}>
+              {tags.map(tag => (
+                <li>
+                  <a class="badge entry-tag" href={tagHref(tag)}>
+                    #{tag}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+
+        <p class="entry-links" data-pagefind-ignore>
+          <a href={routes.licenses()}>{t.entry.license}</a>
+        </p>
+      </article>
+
+      <aside class="entry-aside" data-pagefind-ignore>
+        {
+          showToc && (
+            <nav class="card entry-toc" aria-labelledby="toc-label" data-toc>
+              <h2 id="toc-label">{t.entry.toc}</h2>
+              <ol>
+                {tocItems.map(h => (
+                  <li data-depth={h.depth}>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
+
+        {
+          lastRevision && (
+            <p class="entry-pen entry-revision">
+              {tplStr(t.entry.revisionNote, {
+                date: shortDate(lastRevision.at, pubDatetime),
+                note: lastRevision.note,
+              })}
+            </p>
+          )
+        }
+
+        {
+          related.length > 0 && (
+            <section
+              class="card entry-related"
+              aria-labelledby="related-label"
+              style="--card-bg: var(--tile-lavender)"
+            >
+              <h2 id="related-label">{t.entry.related}</h2>
+              <ul>
+                {related.map(p => (
+                  <li>
+                    <a href={getPostUrl(p, locale)}>{p.data.title}</a>
+                    <span class="entry-related-type">
+                      {TYPES[p.data.type].ko}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </aside>
     </div>
-
-    <div data-pagefind-ignore>
-      <PostEnd {post} />
-    </div>
-
-    <hr class="my-8 border-dashed" />
-
-    <AdjacentPostNav {prevPost} {nextPost} />
   </main>
   <Footer />
 </PostLayout>
 
-<script is:inline data-astro-rerun>
-  function createProgressBar() {
-    const progressContainer = document.createElement("div");
-    progressContainer.className =
-      "progress-container fixed top-0 z-10 h-1 w-full bg-background";
-
-    const progressBar = document.createElement("div");
-    progressBar.className = "progress-bar h-1 w-0 bg-accent";
-    progressBar.id = "myBar";
-
-    progressContainer.appendChild(progressBar);
-    document.body.appendChild(progressContainer);
+<style>
+  .entry-page {
+    padding-block-end: var(--space-10);
   }
-  createProgressBar();
-
-  function updateScrollProgress() {
-    document.addEventListener("scroll", () => {
-      const winScroll =
-        document.body.scrollTop || document.documentElement.scrollTop;
-      const height =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      const scrolled = (winScroll / height) * 100;
-      if (document) {
-        const myBar = document.getElementById("myBar");
-        if (myBar) {
-          myBar.style.width = scrolled + "%";
-        }
-      }
-    });
+  .entry-crumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-1) var(--space-4);
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
   }
-  updateScrollProgress();
+  .entry-crumb a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 
-  function addHeadingLinks() {
-    const headings = Array.from(
-      document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
-    );
-    for (const heading of headings) {
-      heading.classList.add("group");
-      const link = document.createElement("a");
-      link.className =
-        "heading-link ms-2 no-underline opacity-75 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100";
-      link.href = "#" + heading.id;
-
-      const span = document.createElement("span");
-      span.ariaHidden = "true";
-      span.innerText = "#";
-      link.appendChild(span);
-      heading.appendChild(link);
+  /* 본문 카드(넓을 때 760px 안팎) + 옆 칸(목차·이어 읽기). 좁으면 아래로 내려간다 */
+  .entry-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
+  .entry-card {
+    flex: 999 1 32rem;
+    min-width: 0;
+    max-width: calc(var(--measure) + 2 * var(--space-10) + 2 * var(--stroke));
+    padding: clamp(var(--space-4), 4vw, var(--space-10));
+  }
+  .entry-aside {
+    flex: 1 1 15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  @media (min-width: 64rem) {
+    .entry-aside {
+      position: sticky;
+      top: var(--space-4);
     }
   }
-  addHeadingLinks();
 
-  function attachCopyButtons() {
-    const copyButtonLabel = "Copy";
-    const codeBlocks = Array.from(document.querySelectorAll("pre"));
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .entry-dates {
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .entry-title {
+    margin-block-start: var(--space-6);
+    font-size: clamp(var(--fs-h1), 4.6vw, var(--fs-display));
+    line-height: 1.18;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .entry-ai,
+  .entry-stale {
+    margin-block: var(--space-4) 0;
+    padding: var(--space-2) var(--space-4);
+    border: var(--stroke) dashed var(--ink);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .entry-stale {
+    border-style: solid;
+    background: var(--tile-butter);
+  }
+  .entry-versions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+  .entry-versions-label {
+    font-size: var(--fs-meta);
+    font-weight: 700;
+  }
+  .entry-body {
+    max-width: var(--measure);
+    margin-block-start: var(--space-6);
+  }
+  .entry-source {
+    margin-block-start: var(--space-6);
+    padding: var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--tile-butter);
+  }
+  .entry-source a {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .entry-pen {
+    margin: 0;
+    color: var(--red-pen-deep);
+    font-family: var(--font-pen);
+    font-size: var(--fs-pen-note);
+    line-height: var(--lh-pen-note);
+  }
+  .entry-revision {
+    color: var(--red-pen);
+    transform: rotate(-2deg);
+  }
+  :global([data-reading="easy"]) .entry-revision {
+    transform: none;
+  }
+  .entry-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-6);
+  }
+  .entry-tag {
+    --badge-bg: var(--paper);
+    min-height: 32px;
+    text-decoration: none;
+  }
+  .entry-tag:hover {
+    --badge-bg: var(--highlighter);
+  }
+  .entry-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-block-start: var(--space-4);
+    font-size: var(--fs-meta);
+    font-weight: 700;
+  }
+  .entry-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 
-    for (const codeBlock of codeBlocks) {
+  .entry-toc h2,
+  .entry-related h2 {
+    margin-block-end: var(--space-2);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 800;
+  }
+  .entry-toc ol,
+  .entry-related ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entry-toc a {
+    display: block;
+    padding-block: var(--space-1);
+    color: var(--ink);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    text-decoration: none;
+  }
+  .entry-toc li[data-depth="3"] a {
+    padding-inline-start: var(--space-4);
+  }
+  .entry-toc a:hover,
+  .entry-toc a[aria-current="true"] {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .entry-related li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-1);
+  }
+  .entry-related a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .entry-related-type {
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+</style>
+
+<script>
+  /**
+   * 독자판 보이기: 주소의 ?v=<reader>와 맞는 판이 있으면 그 판을 보여 준다.
+   * 판이 없으면 원문 그대로(주소는 바꾸지 않는다). 읽기 설정 칩(B-12)도 이 함수를 쓴다.
+   */
+  function showVariant(reader: string | null) {
+    const body = document.getElementById("article");
+    if (!body) return;
+    const sections = Array.from(
+      body.querySelectorAll<HTMLElement>("[data-variant]")
+    );
+    const target =
+      sections.find(s => s.dataset.variant === reader) ??
+      sections.find(s => s.dataset.variant === "original");
+    if (!target) return;
+    for (const s of sections) s.hidden = s !== target;
+
+    const isOriginal = target.dataset.variant === "original";
+    const h1 = document.querySelector<HTMLElement>("[data-entry-title]");
+    if (h1) {
+      h1.textContent = isOriginal
+        ? (h1.dataset.originalTitle ?? h1.textContent)
+        : (target.dataset.title ?? h1.textContent);
+    }
+    document
+      .querySelector<HTMLElement>("[data-ai-original]")
+      ?.toggleAttribute("hidden", !isOriginal);
+    document
+      .querySelector<HTMLElement>("[data-toc]")
+      ?.toggleAttribute("hidden", !isOriginal);
+    for (const a of document.querySelectorAll<HTMLAnchorElement>(
+      ".entry-versions a[data-reader]"
+    )) {
+      if (a.dataset.reader === target.dataset.variant)
+        a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+  }
+
+  /** 목차: 지금 읽는 절을 굵게 */
+  let stopToc: (() => void) | undefined;
+  function initToc() {
+    stopToc?.();
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>("[data-toc] a[href^='#']")
+    );
+    if (!links.length) return;
+    const targets = links
+      .map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+      .filter((h): h is HTMLElement => h !== null);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      let current: HTMLElement | undefined;
+      for (const h of targets) {
+        if (h.getBoundingClientRect().top > 96) break;
+        current = h;
+      }
+      for (const a of links) {
+        const on = current && a.hash.slice(1) === current.id;
+        if (on) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    update();
+    stopToc = () => removeEventListener("scroll", onScroll);
+  }
+
+  function addCopyButtons() {
+    for (const block of document.querySelectorAll<HTMLElement>(
+      "#article pre"
+    )) {
+      if (block.parentElement?.dataset.copyWrap) continue;
       const wrapper = document.createElement("div");
+      wrapper.dataset.copyWrap = "";
       wrapper.style.position = "relative";
-
-      const computedStyle = getComputedStyle(codeBlock);
-      const hasFileNameOffset =
-        computedStyle.getPropertyValue("--file-name-offset").trim() !== "";
-
-      const topClass = hasFileNameOffset
-        ? "top-(--file-name-offset)"
-        : "-top-3";
-
-      const copyButton = document.createElement("button");
-      copyButton.className = `copy-code absolute end-3 ${topClass} rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium`;
-      copyButton.innerHTML = copyButtonLabel;
-      codeBlock.setAttribute("tabindex", "0");
-      codeBlock.appendChild(copyButton);
-
-      codeBlock?.parentNode?.insertBefore(wrapper, codeBlock);
-      wrapper.appendChild(codeBlock);
-
-      copyButton.addEventListener("click", async () => {
-        await copyCode(codeBlock, copyButton);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className =
+        "copy-code absolute end-3 -top-3 rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium";
+      button.textContent = "복사";
+      block.setAttribute("tabindex", "0");
+      block.parentNode?.insertBefore(wrapper, block);
+      wrapper.append(block, button);
+      button.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(
+          block.querySelector("code")?.innerText ?? ""
+        );
+        button.textContent = "복사됨";
+        setTimeout(() => (button.textContent = "복사"), 700);
       });
-    }
-
-    async function copyCode(block, button) {
-      const code = block.querySelector("code");
-      const text = code?.innerText;
-
-      await navigator.clipboard.writeText(text ?? "");
-
-      button.innerText = "Copied";
-
-      setTimeout(() => {
-        button.innerText = copyButtonLabel;
-      }, 700);
     }
   }
-  attachCopyButtons();
 
-  /** Accessible image lightbox for article images. */
-  function initLightbox() {
-    const article = document.getElementById("article");
-    if (!article) return;
-
-    const prefersReducedMotion = () =>
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let overlay = null;
-    let lastFocused = null;
-    let removeDragListeners = null;
-
-    // Defer attribute mutations so they don't push the LCP timestamp.
-    // Event listeners below use delegation and don't need the attributes to exist yet.
-    requestAnimationFrame(() => {
-      const images = Array.from(article.querySelectorAll("img"));
-      for (const image of images) {
-        if (image.closest("a")) continue;
-        image.setAttribute("role", "button");
-        image.setAttribute("tabindex", "0");
-        image.setAttribute("aria-haspopup", "dialog");
-        image.setAttribute(
-          "aria-label",
-          image.alt ? `Zoom image: ${image.alt}` : "Zoom image"
-        );
-      }
-    });
-
-    function open(src, alt, trigger) {
-      if (overlay) return;
-      lastFocused = trigger ?? document.activeElement;
-
-      overlay = document.createElement("div");
-      overlay.setAttribute("role", "dialog");
-      overlay.setAttribute("aria-modal", "true");
-      overlay.setAttribute(
-        "aria-label",
-        alt ? `Image preview: ${alt}` : "Image preview"
-      );
-      overlay.className =
-        "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-paper/90 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
-
-      const closeButton = document.createElement("button");
-      closeButton.type = "button";
-      closeButton.setAttribute("aria-label", "Close image preview");
-      closeButton.className =
-        "absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded bg-ink/70 text-3xl leading-none text-paper";
-      closeButton.innerHTML = "&#10005;";
-      closeButton.addEventListener("click", close);
-
-      const image = document.createElement("img");
-      image.src = src;
-      image.alt = "";
-      image.className =
-        "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
-
-      overlay.append(closeButton, image);
-      overlay.addEventListener("click", e => {
-        if (e.target === overlay && currentScale <= 1) close();
-      });
-
-      let currentScale = 1;
-      let translateX = 0;
-      let translateY = 0;
-      let initialDist = 0;
-      let initialScale = 1;
-      let panStartX = 0;
-      let panStartY = 0;
-      let panStartTranslateX = 0;
-      let panStartTranslateY = 0;
-      let lastTapTime = 0;
-
-      function applyTransform() {
-        image.style.transform = `scale(${currentScale}) translate(${translateX}px, ${translateY}px)`;
-        // A backdrop click only closes at fit size, so drop the zoom-out cursor while zoomed.
-        overlay?.classList.toggle("cursor-zoom-out", currentScale <= 1);
-      }
-
-      function resetTransform() {
-        currentScale = 1;
-        translateX = 0;
-        translateY = 0;
-        image.style.transform = "";
-        image.removeAttribute("data-zoom");
-        overlay?.classList.add("cursor-zoom-out");
-      }
-
-      // Keep the zoomed image from being panned past its edges.
-      function clampTranslate() {
-        if (!overlay) return;
-        const maxX = Math.max(
-          0,
-          (image.clientWidth - overlay.clientWidth / currentScale) / 2
-        );
-        const maxY = Math.max(
-          0,
-          (image.clientHeight - overlay.clientHeight / currentScale) / 2
-        );
-        translateX = Math.min(maxX, Math.max(-maxX, translateX));
-        translateY = Math.min(maxY, Math.max(-maxY, translateY));
-      }
-
-      overlay.addEventListener(
-        "touchstart",
-        e => {
-          const t = e.touches;
-          if (t.length === 2) {
-            image.setAttribute("data-zoom", "drag");
-            initialDist = Math.hypot(
-              t[1].clientX - t[0].clientX,
-              t[1].clientY - t[0].clientY
-            );
-            initialScale = currentScale;
-          } else if (t.length === 1) {
-            const now = Date.now();
-            if (now - lastTapTime < 300) {
-              e.preventDefault();
-              if (currentScale > 1) {
-                resetTransform();
-              } else {
-                currentScale = 2;
-                translateX = 0;
-                translateY = 0;
-                applyTransform();
-                image.setAttribute("data-zoom", "in");
-              }
-              lastTapTime = 0;
-              panStartX = t[0].clientX;
-              panStartY = t[0].clientY;
-              panStartTranslateX = translateX;
-              panStartTranslateY = translateY;
-            } else {
-              lastTapTime = now;
-              if (currentScale > 1) {
-                image.setAttribute("data-zoom", "drag");
-                panStartX = t[0].clientX;
-                panStartY = t[0].clientY;
-                panStartTranslateX = translateX;
-                panStartTranslateY = translateY;
-              }
-            }
-          }
-        },
-        { passive: false }
-      );
-
-      overlay.addEventListener(
-        "touchmove",
-        e => {
-          const t = e.touches;
-          if (t.length === 2) {
-            e.preventDefault();
-            const dist = Math.hypot(
-              t[1].clientX - t[0].clientX,
-              t[1].clientY - t[0].clientY
-            );
-            const oldScale = currentScale;
-            currentScale = Math.min(
-              4,
-              Math.max(1, initialScale * (dist / initialDist))
-            );
-
-            // Zoom to the geometric center of the two fingers
-            const midX = (t[0].clientX + t[1].clientX) / 2;
-            const midY = (t[0].clientY + t[1].clientY) / 2;
-            const ox = overlay.clientWidth / 2;
-            const oy = overlay.clientHeight / 2;
-            translateX =
-              (midX - ox) * (1 / currentScale - 1 / oldScale) + translateX;
-            translateY =
-              (midY - oy) * (1 / currentScale - 1 / oldScale) + translateY;
-            clampTranslate();
-            applyTransform();
-          } else if (t.length === 1) {
-            if (currentScale > 1) {
-              e.preventDefault();
-              image.setAttribute("data-zoom", "drag");
-              translateX =
-                panStartTranslateX + (t[0].clientX - panStartX) / currentScale;
-              translateY =
-                panStartTranslateY + (t[0].clientY - panStartY) / currentScale;
-              clampTranslate();
-              applyTransform();
-            } else {
-              e.preventDefault();
-            }
-          }
-        },
-        { passive: false }
-      );
-
-      overlay.addEventListener("touchend", e => {
-        if (e.touches.length === 0) {
-          if (currentScale > 1) {
-            image.setAttribute("data-zoom", "in");
-          } else {
-            image.removeAttribute("data-zoom");
-          }
-          if (currentScale <= 1.05) resetTransform();
-        }
-      });
-
-      overlay.addEventListener("touchcancel", e => {
-        if (e.touches.length === 0) {
-          if (currentScale > 1) {
-            image.setAttribute("data-zoom", "in");
-          } else {
-            image.removeAttribute("data-zoom");
-          }
-          if (currentScale <= 1.05) resetTransform();
-        }
-      });
-
-      overlay.addEventListener(
-        "wheel",
-        e => {
-          e.preventDefault();
-          const oldScale = currentScale;
-          const delta = -e.deltaY * 0.001;
-          currentScale = Math.min(4, Math.max(1, currentScale * (1 + delta)));
-
-          if (currentScale <= 1.05) {
-            resetTransform();
-          } else {
-            image.setAttribute("data-zoom", "in");
-            // Zoom to cursor: adjust translate so the point under cursor stays fixed
-            const ox = overlay.clientWidth / 2;
-            const oy = overlay.clientHeight / 2;
-            translateX =
-              (e.clientX - ox) * (1 / currentScale - 1 / oldScale) + translateX;
-            translateY =
-              (e.clientY - oy) * (1 / currentScale - 1 / oldScale) + translateY;
-            clampTranslate();
-            applyTransform();
-          }
-        },
-        { passive: false }
-      );
-
-      let isMouseDown = false;
-      let mouseStartX = 0;
-      let mouseStartY = 0;
-
-      overlay.addEventListener("mousedown", e => {
-        if (e.button !== 0 || currentScale <= 1) return;
-        if (e.target.closest("button")) return;
-        isMouseDown = true;
-        mouseStartX = e.clientX;
-        mouseStartY = e.clientY;
-        panStartTranslateX = translateX;
-        panStartTranslateY = translateY;
-        image.setAttribute("data-zoom", "drag");
-        e.preventDefault();
-      });
-
-      function onMouseMove(e) {
-        if (!isMouseDown || !overlay) return;
-        translateX =
-          panStartTranslateX + (e.clientX - mouseStartX) / currentScale;
-        translateY =
-          panStartTranslateY + (e.clientY - mouseStartY) / currentScale;
-        clampTranslate();
-        applyTransform();
-      }
-
-      function onMouseUp() {
-        if (!isMouseDown) return;
-        isMouseDown = false;
-        if (currentScale > 1) {
-          image.setAttribute("data-zoom", "in");
-        } else {
-          image.removeAttribute("data-zoom");
-        }
-      }
-
-      document.addEventListener("mousemove", onMouseMove);
-      document.addEventListener("mouseup", onMouseUp);
-      removeDragListeners = () => {
-        document.removeEventListener("mousemove", onMouseMove);
-        document.removeEventListener("mouseup", onMouseUp);
-      };
-
-      document.body.appendChild(overlay);
-      document.documentElement.style.overflow = "hidden";
-      document.addEventListener("keydown", onKeyDown);
-      window.__closeLightbox = close;
-
-      requestAnimationFrame(() => overlay?.classList.add("opacity-100"));
-      closeButton.focus();
-    }
-
-    function close() {
-      if (!overlay) return;
-      const el = overlay;
-      overlay = null;
-      el.classList.add("pointer-events-none");
-      window.__closeLightbox = null;
-
-      document.removeEventListener("keydown", onKeyDown);
-      removeDragListeners?.();
-      removeDragListeners = null;
-      document.documentElement.style.overflow = "";
-      lastFocused?.focus();
-      lastFocused = null;
-
-      if (prefersReducedMotion()) {
-        el.remove();
-        return;
-      }
-      const remove = () => el.remove();
-      el.addEventListener("transitionend", remove, { once: true });
-      setTimeout(remove, 250); // fallback in case transitionend never fires
-      el.classList.remove("opacity-100");
-    }
-
-    function onKeyDown(e) {
-      if (e.key === "Escape") {
-        close();
-      } else if (e.key === "Tab") {
-        trapFocus(e);
-      }
-    }
-
-    // Keep keyboard focus inside the open dialog.
-    function trapFocus(e) {
-      if (!overlay) return;
-      const focusables = overlay.querySelectorAll(
-        'a[href], button, [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    function triggerFromEvent(e) {
-      const image = e.target.closest("img");
-      if (!image || !article.contains(image) || image.closest("a")) return null;
-      return image;
-    }
-
-    function activate(image) {
-      open(image.currentSrc || image.src, image.alt, image);
-    }
-
-    article.addEventListener("click", e => {
-      const image = triggerFromEvent(e);
-      if (!image) return;
-      e.preventDefault();
-      activate(image);
-    });
-
-    article.addEventListener("keydown", e => {
-      if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
-      const image = triggerFromEvent(e);
-      if (!image) return;
-      e.preventDefault();
-      activate(image);
-    });
-  }
-  initLightbox();
-
-  if (!window.__lightboxSwapBound) {
-    window.__lightboxSwapBound = true;
-    document.addEventListener("astro:before-swap", () =>
-      window.__closeLightbox?.()
-    );
+  function init() {
+    showVariant(new URLSearchParams(location.search).get("v"));
+    initToc();
+    addCopyButtons();
   }
 
-  document.addEventListener("astro:after-swap", () =>
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" })
-  );
+  (window as unknown as { __showVariant?: typeof showVariant }).__showVariant =
+    showVariant;
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => stopToc?.());
 </script>
