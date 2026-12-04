@@ -27,11 +27,14 @@ import redirectsFile, {
   readPublishedPosts,
 } from "./src/integrations/redirects";
 import { legacyPostRedirects } from "./src/data/redirects";
+import { readNoindexAgentPaths } from "./src/integrations/agentPages";
 
 // 옛 /posts/<slug> 리다이렉트 페이지는 사이트맵에서 뺀다(B-08)
 const legacyPaths = new Set(
   legacyPostRedirects(readPublishedPosts()).map(r => r.from)
 );
+// 승격 전 에이전트 글·에이전트 요약 목록은 noindex라 사이트맵에서도 뺀다(규칙 9)
+const noindexAgentPaths = readNoindexAgentPaths();
 
 /**
  * 관리 화면(/keystatic, B-20)은 서버 코드가 필요하다. 어댑터(B-03) 전에는 개발 서버에서만 켠다.
@@ -49,6 +52,7 @@ export default defineConfig({
         (config.features?.showArchives !== false ||
           !/\/archives\/?$/.test(page)) &&
         !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")) &&
+        !noindexAgentPaths.has(new URL(page).pathname.replace(/\/+$/, "")) &&
         // 수정 이력 화면은 noindex라 사이트맵에 넣지 않는다(B-14)
         !/\/history\/?$/.test(new URL(page).pathname),
       // 주소 끝에 슬래시를 붙이지 않는다(routes.ts·canonical과 같게, ADR-016)

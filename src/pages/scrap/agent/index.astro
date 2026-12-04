@@ -1,0 +1,84 @@
+---
+/**
+ * 에이전트 요약 목록(규칙 9) — /scrap/agent. 스크랩 보드의 '에이전트 요약' 탭.
+ * 검토 전 글이 대부분이라 목록 화면은 noindex. 승격된 글은 상세 화면이 검색에 나온다.
+ */
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import ListHero from "@/components/lists/ListHero.astro";
+import AgentCard from "@/components/lists/AgentCard.astro";
+import { getAgentPosts } from "@/utils/home";
+import { routes } from "@/data/routes";
+import { TYPES } from "@/data/taxonomy";
+import config from "@/config";
+
+const agents = (await getAgentPosts(new Date())).sort(
+  (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime()
+);
+---
+
+<Layout
+  title={`${TYPES.agent.list} | ${config.site.title}`}
+  description={TYPES.agent.desc}
+  wide
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, follow" />
+  </Fragment>
+  <Header />
+  <main id="main-content" class="app-layout list-page">
+    <ListHero
+      title={TYPES.agent.list}
+      intro={TYPES.agent.desc}
+      tile="tile-rose"
+      count={agents.length}
+    />
+    <nav aria-label="스크랩 종류" class="board-tabs">
+      <a class="pill" href={routes.type("scrap")}>스크랩 보드</a>
+      <a class="pill" aria-current="page" href={routes.type("agent")}>
+        {TYPES.agent.list}
+      </a>
+    </nav>
+    {
+      agents.length === 0 ? (
+        <p class="card">아직 에이전트 요약이 없어요.</p>
+      ) : (
+        <ul class="agent-list">
+          {agents.map(e => (
+            <li>
+              <AgentCard entry={e} level={2} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .list-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block: var(--space-2) var(--space-10);
+  }
+  .board-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .board-tabs a[aria-current="page"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .agent-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>
