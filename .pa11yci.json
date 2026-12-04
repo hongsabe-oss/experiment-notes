@@ -18,6 +18,7 @@
     "http://localhost:4321/about/",
     "http://localhost:4321/start/",
     "http://localhost:4321/posts/",
+    "http://localhost:4321/all/",
     "http://localhost:4321/c/security/",
     "http://localhost:4321/c/ai/",
     "http://localhost:4321/notes/",

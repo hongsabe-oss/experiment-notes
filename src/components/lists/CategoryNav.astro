@@ -2,6 +2,7 @@
 /**
  * 카테고리 pill 줄(B-16) — 화면 설계 "P1-2 카테고리·목록"의 헤더 아래 줄.
  * 카테고리 목록은 taxonomy.ts의 CATEGORIES가 유일한 출처다(규칙 2, 복사하지 않는다).
+ * 첫 칸 '전체'는 전체 목록(/all, B-17)으로 간다.
  * 좁은 화면에서는 가로로 밀어 보고, 현재 카테고리가 보이게 처음에 그 칸으로 옮긴다.
  */
 import { CATEGORIES, CATEGORY_SLUGS, type Category } from "@/data/taxonomy";
@@ -17,6 +18,9 @@ const { current } = Astro.props;
 
 <nav aria-label="카테고리" class="cat-nav" data-cat-nav>
   <ul>
+    <li>
+      <a class="pill" href={routes.list()}>전체</a>
+    </li>
     {
       CATEGORY_SLUGS.map(slug => (
         <li>

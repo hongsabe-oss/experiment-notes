@@ -32,7 +32,8 @@ export const routes = {
     if (f.type?.length) q.set("type", f.type.join(","));
     if (f.tag?.length) q.set("tag", f.tag.join(","));
     if (f.page && f.page > 1) q.set("page", String(f.page));
-    const s = q.toString();
+    // 여러 값을 잇는 쉼표는 읽기 쉽게 그대로 둔다(?cat=ai,dev). 값 안의 쉼표는 태그 규칙상 없다.
+    const s = q.toString().replace(/%2C/gi, ",");
     return `${pre(lang)}/all${s ? `?${s}` : ""}`;
   },
   category: (c: Category, lang: Lang = "ko", page = 1) =>

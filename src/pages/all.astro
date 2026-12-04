@@ -1,0 +1,299 @@
+---
+/**
+ * 전체 목록(B-17, FR-CAT-03·FR-VIEW-05) — 화면 설계 "P1-2 카테고리·목록"의 거르기 칸.
+ * 카테고리·유형·태그로 거른다. 고른 값은 주소 쿼리(?cat=&type=&tag=, routes.list)에 남아
+ * 뒤로 가기·새로고침·공유해도 같은 목록이 나온다.
+ * 정적 페이지라 글은 모두 내려보내고 브라우저에서 숨긴다. 스크립트가 없으면 전체가 보인다.
+ * 에이전트 요약은 넣지 않는다(규칙 9).
+ */
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import EntryList from "@/components/lists/EntryList.astro";
+import { getPosts } from "@/utils/posts";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { routes } from "@/data/routes";
+import { CATEGORIES, CATEGORY_SLUGS, TYPES } from "@/data/taxonomy";
+import config from "@/config";
+
+const posts = getSortedPosts(await getPosts());
+const listTypes = (["note", "lab", "scrap", "digest"] as const).filter(t =>
+  posts.some(p => p.data.type === t)
+);
+const tagCount = new Map<string, number>();
+for (const p of posts)
+  for (const tag of p.data.tags)
+    tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
+const tags = [...tagCount.entries()]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"))
+  .map(([tag]) => tag);
+
+const groups = [
+  {
+    key: "cat",
+    label: "카테고리",
+    options: CATEGORY_SLUGS.map(c => ({ value: c, label: CATEGORIES[c].ko })),
+  },
+  {
+    key: "type",
+    label: "유형",
+    options: listTypes.map(t => ({ value: t, label: TYPES[t].ko })),
+  },
+  {
+    key: "tag",
+    label: "태그",
+    options: tags.map(t => ({ value: t, label: `#${t}` })),
+  },
+].filter(g => g.options.length > 0);
+---
+
+<Layout
+  title={`전체 글 | ${config.site.title}`}
+  description="지금까지 쓴 모든 글을 카테고리·유형·태그로 골라 보세요."
+  wide
+>
+  <Header />
+  <main id="main-content" class="app-layout list-page">
+    <section class="card card-hero all-hero">
+      <h1 class="all-title">전체 글</h1>
+      <p>
+        카테고리·유형·태그를 골라 보세요. 고른 값은 주소에 남아서 뒤로 가기나
+        공유를 해도 그대로예요.
+      </p>
+    </section>
+
+    <section
+      class="card all-filters"
+      aria-labelledby="filters-title"
+      data-filters
+    >
+      <h2 id="filters-title" class="sr-only">거르기</h2>
+      {
+        groups.map(g => (
+          <div
+            class="all-group"
+            role="group"
+            aria-labelledby={`filter-${g.key}`}
+          >
+            <span id={`filter-${g.key}`} class="all-group-label">
+              {g.label}
+            </span>
+            <button
+              type="button"
+              class="pill all-chip"
+              data-key={g.key}
+              data-value=""
+              aria-pressed="true"
+            >
+              전체
+            </button>
+            {g.options.map(o => (
+              <button
+                type="button"
+                class="pill all-chip"
+                data-key={g.key}
+                data-value={o.value}
+                aria-pressed="false"
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        ))
+      }
+      <div class="all-status">
+        <p aria-live="polite" data-result>글 {posts.length}편</p>
+        <a class="all-reset" href={routes.list()} data-reset hidden>
+          거르기 모두 지우기
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="list-title">
+      <h2 id="list-title" class="sr-only">글 목록</h2>
+      <EntryList posts={posts} level={3} label="전체 글">
+        <Fragment slot="empty">
+          <p>아직 글이 없어요.</p>
+        </Fragment>
+      </EntryList>
+      <div class="card list-empty" data-no-match hidden>
+        <p>
+          고른 조건에 맞는 글이 없어요. 조건을 하나 빼 보거나
+          <a href={routes.list()}>전체 글</a>을 보세요.
+        </p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .list-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block: var(--space-2) var(--space-10);
+  }
+  .all-hero {
+    --card-bg: var(--tile-butter);
+    padding: clamp(var(--space-4), 3vw, var(--space-6));
+  }
+  .all-title {
+    font-size: clamp(var(--fs-h1), 4vw, var(--fs-display));
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .all-hero p {
+    margin-block-start: var(--space-2);
+    max-width: var(--measure);
+  }
+  .all-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .all-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .all-group-label {
+    min-width: 4.5rem;
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 800;
+  }
+  /* 고른 칩: 형광펜 채움 + 체크 표시(색만으로 구분하지 않는다) */
+  .all-chip[aria-pressed="true"] {
+    background-color: var(--highlighter);
+    color: var(--ink);
+  }
+  :global([data-theme="dark"]) .all-chip[aria-pressed="true"] {
+    color: var(--paper);
+  }
+  .all-chip[aria-pressed="true"]::before {
+    content: "✓";
+  }
+  .all-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .all-reset,
+  .list-empty a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .list-empty {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+</style>
+
+<script>
+  /**
+   * 거르기 상태 = 주소 쿼리. 칩을 누르면 pushState로 주소를 바꾸고(뒤로 가기 한 칸),
+   * 주소가 바뀌면(뒤로·앞으로 가기, 처음 열기) 쿼리를 다시 읽어 목록을 맞춘다.
+   * 쿼리 모양은 routes.list와 같다: ?cat=a,b&type=note&tag=llm (같은 칸 안은 "또는", 칸끼리는 "그리고").
+   */
+  const KEYS = ["cat", "type", "tag"] as const;
+  type Key = (typeof KEYS)[number];
+  type State = Record<Key, Set<string>>;
+
+  function readState(): State {
+    const q = new URLSearchParams(location.search);
+    const state = {} as State;
+    for (const k of KEYS)
+      state[k] = new Set(
+        (q.get(k) ?? "")
+          .split(",")
+          .map(v => v.trim())
+          .filter(Boolean)
+      );
+    return state;
+  }
+
+  function toUrl(state: State) {
+    const q = new URLSearchParams();
+    for (const k of KEYS) if (state[k].size) q.set(k, [...state[k]].join(","));
+    const s = q.toString().replace(/%2C/gi, ",");
+    return `${location.pathname}${s ? `?${s}` : ""}`;
+  }
+
+  function apply(state: State) {
+    const root = document.querySelector<HTMLElement>("[data-filters]");
+    if (!root) return;
+    const items = document.querySelectorAll<HTMLElement>(".list-grid > li");
+    let shown = 0;
+    items.forEach(li => {
+      const card = li.querySelector<HTMLElement>("[data-type]");
+      if (!card) return;
+      const tags = (card.dataset.tags ?? "").split(",").filter(Boolean);
+      const ok =
+        (!state.cat.size || state.cat.has(card.dataset.category ?? "")) &&
+        (!state.type.size || state.type.has(card.dataset.type ?? "")) &&
+        (!state.tag.size || tags.some(t => state.tag.has(t)));
+      li.hidden = !ok;
+      if (ok) shown++;
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-key]").forEach(btn => {
+      const set = state[btn.dataset.key as Key];
+      const v = btn.dataset.value ?? "";
+      btn.setAttribute(
+        "aria-pressed",
+        String(v === "" ? set.size === 0 : set.has(v))
+      );
+    });
+    const any = KEYS.some(k => state[k].size > 0);
+    const result = root.querySelector<HTMLElement>("[data-result]");
+    if (result)
+      result.textContent = any
+        ? `고른 조건에 맞는 글 ${shown}편`
+        : `글 ${shown}편`;
+    const reset = root.querySelector<HTMLElement>("[data-reset]");
+    if (reset) reset.hidden = !any;
+    const none = document.querySelector<HTMLElement>("[data-no-match]");
+    if (none) none.hidden = shown > 0 || items.length === 0;
+  }
+
+  function init() {
+    const root = document.querySelector<HTMLElement>("[data-filters]");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+    root.addEventListener("click", e => {
+      const target = e.target as HTMLElement;
+      const reset = target.closest<HTMLAnchorElement>("[data-reset]");
+      const btn = target.closest<HTMLButtonElement>("[data-key]");
+      if (!reset && !btn) return;
+      e.preventDefault();
+      const state = readState();
+      if (reset) {
+        for (const k of KEYS) state[k].clear();
+      } else if (btn) {
+        const set = state[btn.dataset.key as Key];
+        const v = btn.dataset.value ?? "";
+        if (v === "") set.clear();
+        else if (set.has(v)) set.delete(v);
+        else set.add(v);
+      }
+      history.pushState(null, "", toUrl(state));
+      apply(state);
+    });
+    apply(readState());
+  }
+
+  addEventListener("popstate", () => apply(readState()));
+  document.addEventListener("astro:page-load", init);
+  init();
+</script>
