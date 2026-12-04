@@ -26,13 +26,11 @@
   --radius-pill: 999px;
   --stroke: 1.6px;
   --shadow-hard: 5px 5px 0 0 var(--ink);
-  /* 글꼴 파일은 Astro Fonts가 내려준다(astro.config.ts). --font-pretendard 등은 그 글꼴의 실제 이름 */
+  /* 글꼴 파일: 본문·손글씨는 src/styles/fonts/(ADR-019), 코드 글꼴은 Astro Fonts(astro.config.ts) */
   --font-sans:
-    var(--font-pretendard, Pretendard), -apple-system, "Apple SD Gothic Neo",
+    Pretendard, "Pretendard Fallback", -apple-system, "Apple SD Gothic Neo",
     system-ui, sans-serif;
-  --font-pen:
-    var(--font-nanum-pen, "Nanum Pen Script"),
-    var(--font-pretendard, Pretendard), cursive;
+  --font-pen: "Nanum Pen Script", Pretendard, "Pretendard Fallback", cursive;
   /* 글자 크기/줄 높이 (디자인 시스템 type groups) */
   --fs-display: 44px;
   --lh-display: 52px;

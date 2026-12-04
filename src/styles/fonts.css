@@ -1,0 +1,23 @@
+/* 본문 글꼴 Pretendard(ADR-019). 조각 파일·unicode-range는 자동 생성(scripts/build-fonts.mjs).
+   손글씨 Nanum Pen Script는 쓰는 컴포넌트만 src/styles/fonts/nanum-pen.css를 불러온다. */
+@import "./fonts/pretendard.css";
+
+/* 글꼴을 받기 전 라틴 글자 폭을 Pretendard에 맞춘 대체 글꼴(화면 밀림 줄이기). 값은 Astro Fonts가 계산하던 값 */
+@font-face {
+  font-family: "Pretendard Fallback";
+  src: local("Arial");
+  font-weight: 400;
+  size-adjust: 100.8762%;
+  ascent-override: 94.3878%;
+  descent-override: 23.9116%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Pretendard Fallback";
+  src: local("Arial Bold");
+  font-weight: 700 900;
+  size-adjust: 93.6928%;
+  ascent-override: 101.6245%;
+  descent-override: 25.7449%;
+  line-gap-override: 0%;
+}

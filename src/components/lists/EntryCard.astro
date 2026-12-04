@@ -5,6 +5,8 @@
  * 배지는 카드당 2개까지(규칙 3): 유형 + 성장 단계(실험은 진행 상태). 스크랩·다이제스트는 유형 하나.
  * 카테고리·목록·전체 목록(B-17)이 같이 쓴다.
  */
+// 손글씨 글꼴은 쓰는 화면에서만 불러온다(ADR-019)
+import "@/styles/fonts/nanum-pen.css";
 import type { Post } from "@/utils/posts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { readingMinutes, shortDate } from "@/utils/entry";
