@@ -74,3 +74,9 @@
 - 맥락: main은 보호되어 있다(PR 필수, 필수 체크). Keystatic GitHub 모드는 고른 브랜치에 바로 커밋하므로 main에는 저장할 수 없다. 글도 코드와 같은 스키마·빌드 검사를 거쳐야 한다.
 - 결정: Keystatic은 개발 서버에서 `local`, 배포에서 `github` 모드(`PUBLIC_KEYSTATIC_STORAGE`로 바꿈). GitHub 모드는 `branchPrefix: "content/"`로 글을 작업 브랜치에 커밋하고, PR로 발행한다. 글 폴더만 바뀐 `content/` PR은 CI 통과 뒤 자동 병합한다(`docs/workflows-pending/content-automerge.yml`, 저장소의 auto-merge 허용이 필요). 어댑터(B-03) 전에는 관리 화면을 개발 서버에서만 켠다.
 - 결과: 폰에서 쓴 글도 CI를 통과해야 공개된다. 발행까지 CI 시간(몇 분)이 걸린다. 미리보기는 Workers Builds의 브랜치 미리보기 주소로 본다. 자세한 사용법은 `docs/keystatic.md`.
+
+## ADR-018 예약 발행은 빌드 시점 필터 + 필요할 때만 재빌드
+- 상태: 확정 (2026-12-04, B-22)
+- 맥락: 사이트는 정적 빌드라 정해진 시각에 글을 여는 서버가 없다. AstroPaper 필터는 날짜 단위였고, Keystatic 기본 날짜·시각 필드는 시간대 없이 UTC로 저장해 한국 시각과 9시간 어긋난다.
+- 결정: `publishedAt`에 시각까지 적으면 그 시각, 날짜만 적으면 그날 사이트 시간대 0시가 공개 시각이다. 시각을 적을 때는 시간대를 붙인다(`2026-12-05T09:00:00+09:00`, 관리 화면이 자동으로 붙임, 없으면 검사 실패). 빌드는 공개 시각이 지난 글만 만든다(`postFilter`). 정기 재빌드는 매시간 "방금 공개 시각이 된 글"이 있을 때만 Workers Builds 빌드를 요청한다(`docs/workflows-pending/scheduled-rebuild.yml`, B-03 뒤에 켬). 본문 이미지는 `src/assets/content/<slug>/`에 두고 빌드가 WebP로 줄인다.
+- 결과: 예약 글은 시각 뒤 최대 약 1시간 안에 열린다. 스키마는 바꾸지 않았다. 사용법은 `docs/scheduling.md`.

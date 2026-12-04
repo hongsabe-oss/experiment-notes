@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro check && astro build && pagefind --site dist && node copy-pagefind.mjs",
     "validate:content": "tsx scripts/validate-content.ts",
+    "scheduled:due": "tsx scripts/scheduled-due.ts",
     "validate": "npm run validate:content && npm run lint:colors && npm run build",
     "preview": "astro preview",
     "sync": "astro sync",

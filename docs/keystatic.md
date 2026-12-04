@@ -11,9 +11,10 @@
 | 스크랩     | `src/content/scrap/<slug>/ko.md`   | 공통 + 원문(제목·주소·출처·날짜)·내 한마디·실린 호               |
 | 다이제스트 | `src/content/digest/<slug>/ko.md`  | 공통 + 호·실을 스크랩(스크랩 목록에서 고름)                      |
 
-- 공통: 제목·주소 이름(슬러그)·요약·카테고리(7개, `taxonomy.ts`)·태그(5개까지)·발행일·크게 고친 날·초안·AI 도움·오늘의 노트.
+- 공통: 제목·주소 이름(슬러그)·요약·카테고리(7개, `taxonomy.ts`)·태그(5개까지)·발행 시각(한국 시각, 미래면 예약)·크게 고친 날·초안·AI 도움·오늘의 노트.
 - 넣지 않은 것: 독자판·번역(AI가 만들고 사람이 승인, 규칙 8), 에이전트 글(규칙 9), 고정 페이지(`src/content/pages`, 코드와 같이 고친다).
 - 학습 경로(`path`)는 화면에 없고, 저장할 때 원래 값을 그대로 둔다.
+- 본문 이미지·예약 발행·미리보기 규칙은 `docs/scheduling.md`.
 - 스키마를 바꾸면 `keystatic.config.ts`도 같이 바꾼다. 저장한 글은 CI의 `npm run validate:content`가 같은 스키마로 다시 검사한다. 화면 검사를 통과해도 CI가 마지막 관문이다.
 - Keystatic은 frontmatter 뒤에 빈 줄을 넣지 않는다. 그래서 원문 `ko.md`는 Prettier 검사에서 뺐다(`.prettierignore`).
 
