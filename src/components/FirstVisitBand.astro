@@ -1,0 +1,171 @@
+---
+/**
+ * 첫 방문 하단 띠(B-13, FR-READ-04, R6, UC-01) — 화면 설계 "P1-4 하단 띠".
+ * 처음 온 사람에게 한 번만 "어떻게 읽고 싶으세요?"를 묻는다. 선택지 4개(독자판 이름은 site.config.ts).
+ * 고르거나 닫으면 다시 나오지 않는다(localStorage). 띠 높이만큼 아래 여백을 둬서 본문을 가리지 않는다.
+ * 보일지 말지는 Layout <head>의 인라인 스크립트가 <html data-first-visit>으로 정한다(깜빡임 없음).
+ */
+import { SITE } from "@/site.config";
+import { useTranslations } from "@/i18n";
+import config from "@/config";
+
+const t = useTranslations(Astro.currentLocale ?? config.site.lang);
+const readers = Object.entries(SITE.readers) as [
+  keyof typeof SITE.readers,
+  { label: string },
+][];
+---
+
+<section
+  class="first-band"
+  aria-labelledby="first-band-title"
+  data-first-band
+  transition:persist="first-band"
+>
+  <div class="first-band-inner">
+    <div class="first-band-head">
+      <h2 id="first-band-title">{t.band.title}</h2>
+      <button type="button" class="pill" data-band-close>
+        {t.reading.close}
+      </button>
+    </div>
+    <p class="first-band-desc">{t.band.desc}</p>
+    <div class="first-band-options">
+      {
+        readers.map(([key, r]) => (
+          <button type="button" class="pill" data-band-reader={key}>
+            {r.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .first-band {
+    display: none;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    padding-inline: var(--space-4);
+    pointer-events: none;
+  }
+  :global(:root[data-first-visit]) .first-band {
+    display: block;
+  }
+  /* 띠 높이(--band-h, 스크립트가 잰다)만큼 아래 여백: 마지막 줄도 띠에 가리지 않는다 */
+  :global(:root[data-first-visit] body) {
+    padding-block-end: var(--band-h, 12rem);
+  }
+  .first-band-inner {
+    max-width: 75rem;
+    margin-inline: auto;
+    padding: var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-block-end: 0;
+    border-radius: var(--radius-hero) var(--radius-hero) 0 0;
+    background: var(--tile-butter);
+    color: var(--ink);
+    pointer-events: auto;
+  }
+  .first-band-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .first-band h2 {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    font-weight: 800;
+  }
+  .first-band-desc {
+    margin-block-start: var(--space-1);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .first-band-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+  /* 좁은 화면: 선택지를 2열로 */
+  @media (max-width: 29.99rem) {
+    .first-band-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script>
+  import { markBandDone, savePref, getPref } from "@/scripts/reading";
+  import type { ReadingPref } from "@/scripts/reading";
+
+  let observer: ResizeObserver | undefined;
+
+  function measure(band: HTMLElement) {
+    document.documentElement.style.setProperty(
+      "--band-h",
+      `${band.offsetHeight}px`
+    );
+  }
+
+  function close(band: HTMLElement) {
+    markBandDone();
+    observer?.disconnect();
+    document.documentElement.style.removeProperty("--band-h");
+    // 띠가 사라지면 초점을 본문 시작으로 옮긴다(띠 안에 있던 초점을 잃지 않게)
+    if (band.contains(document.activeElement)) {
+      const main = document.getElementById("main-content");
+      if (main) {
+        main.setAttribute("tabindex", "-1");
+        main.focus({ preventScroll: true });
+        main.addEventListener("blur", () => main.removeAttribute("tabindex"), {
+          once: true,
+        });
+      }
+    }
+  }
+
+  function init() {
+    const band = document.querySelector<HTMLElement>("[data-first-band]");
+    if (!band) return;
+    if (!document.documentElement.hasAttribute("data-first-visit")) return;
+    if (band.dataset.ready !== "1") {
+      band.dataset.ready = "1";
+      band.addEventListener("click", e => {
+        const btn = (e.target as HTMLElement).closest("button");
+        if (!btn) return;
+        const reader = btn.dataset.bandReader as
+          ReadingPref["reader"] | undefined;
+        if (reader) savePref({ ...getPref(), reader });
+        if (reader || btn.hasAttribute("data-band-close")) close(band);
+      });
+    }
+    observer?.disconnect();
+    observer = new ResizeObserver(() => measure(band));
+    observer.observe(band);
+    measure(band);
+  }
+
+  // 화면 전환 때 새 문서의 <html>에도 첫 방문 표시를 옮긴다(아직 안 골랐으면)
+  document.addEventListener("astro:before-swap", event => {
+    if (document.documentElement.hasAttribute("data-first-visit")) {
+      (
+        event as unknown as { newDocument: Document }
+      ).newDocument.documentElement.setAttribute("data-first-visit", "");
+    }
+  });
+  document.addEventListener("astro:after-swap", () => {
+    const h = document.documentElement.style;
+    if (!document.documentElement.hasAttribute("data-first-visit"))
+      h.removeProperty("--band-h");
+  });
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>

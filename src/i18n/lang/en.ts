@@ -81,6 +81,10 @@ export default {
     useMine: "Show my setting ({{mine}})",
     keepThis: "Keep reading this",
   },
+  band: {
+    title: "How would you like to read?",
+    desc: "We ask only once. You can change it anytime in Reading settings at the top.",
+  },
   footer: {
     copyright: "Copyright",
     allRightsReserved: "All rights reserved.",
