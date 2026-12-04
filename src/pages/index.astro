@@ -10,6 +10,7 @@ import { getPosts } from "@/utils/posts";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getHomeData } from "@/utils/home";
+import { agentUrl } from "@/utils/agent";
 import { getVariants, readingMinutes } from "@/utils/entry";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
@@ -223,7 +224,7 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
                 한마디
               </h2>
               <a class="home-text-link" href={routes.type("scrap")}>
-                스크랩 모두 보기
+                스크랩 보드 보기
               </a>
             </div>
             <ul class="home-notes">
@@ -252,15 +253,8 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
                       <span class="home-note-kind">
                         {TYPES.agent.ko} · AI 생성
                       </span>
-                      <a
-                        class="home-note-title"
-                        href={item.entry.data.sources[0].url}
-                        rel="noopener"
-                      >
+                      <a class="home-note-title" href={agentUrl(item.entry)}>
                         {item.entry.data.title}
-                        <span class="sr-only">
-                          (원문: {item.entry.data.sources[0].publisher})
-                        </span>
                       </a>
                       <span class="home-note-summary">
                         {item.entry.data.summary}
