@@ -37,7 +37,7 @@ export type PostData = {
 };
 
 export type Post = {
-  /** 글 슬러그. 원문은 폴더 이름(notes/<slug>/ko.md), 그 밖에는 파일 이름 */
+  /** 글 슬러그 = 폴더 이름(<type>/<slug>/ko.md) */
   id: string;
   filePath: string | undefined;
   data: PostData;
@@ -77,8 +77,9 @@ function toPost(entry: SourceEntry): Post {
 const hasFiles = {
   notes: Object.keys(import.meta.glob("/src/content/notes/*/ko.md")).length > 0,
   lab: Object.keys(import.meta.glob("/src/content/lab/*/ko.md")).length > 0,
-  scrap: Object.keys(import.meta.glob("/src/content/scrap/*.md")).length > 0,
-  digest: Object.keys(import.meta.glob("/src/content/digest/*.md")).length > 0,
+  scrap: Object.keys(import.meta.glob("/src/content/scrap/*/ko.md")).length > 0,
+  digest:
+    Object.keys(import.meta.glob("/src/content/digest/*/ko.md")).length > 0,
 };
 
 /** 공개 대상 글 전체(초안 포함 — 초안 거르기는 postFilter가 한다) */
