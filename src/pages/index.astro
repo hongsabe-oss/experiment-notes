@@ -212,7 +212,12 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
             )
           }
         </div>
-        <p class="home-note">이메일·텔레그램 구독은 준비 중이에요.</p>
+        <p class="home-note">
+          이메일 구독은 받지 않아요. RSS 리더 앱으로 받아 보세요.{" "}
+          <a class="home-text-link" href={`${routes.start()}#새-글-받아-보기`}>
+            RSS 받는 법
+          </a>
+        </p>
       </section>
 
       {
