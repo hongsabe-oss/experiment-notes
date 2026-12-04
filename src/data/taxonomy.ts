@@ -172,6 +172,11 @@ export const LAB_STATUSES = {
     hint: "기대한 결과가 안 나왔어요",
     tile: "tile-peach",
   },
+  stopped: {
+    ko: "중단",
+    hint: "도중에 멈췄어요",
+    tile: "tile-lavender",
+  },
 } as const satisfies Record<
   string,
   { ko: string; hint: string; tile: TileToken }
