@@ -13,6 +13,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import StageBadge from "@/components/entry/StageBadge.astro";
 import LabPanel from "@/components/entry/LabPanel.astro";
+import Comments from "@/components/entry/Comments.astro";
 import {
   getCanonicalUrl,
   getEntryParam,
@@ -334,6 +335,8 @@ const tagHref = (tag: string) =>
             {t.entry.markdown}
           </a>
         </p>
+
+        <Comments />
       </article>
 
       <aside class="entry-aside" data-pagefind-ignore>

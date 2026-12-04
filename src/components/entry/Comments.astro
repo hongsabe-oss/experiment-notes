@@ -1,0 +1,29 @@
+---
+/**
+ * 댓글(Giscus, GitHub Discussions). docs/giscus.md에 설정 절차가 있다.
+ * - 설정 값(PUBLIC_GISCUS_*) 네 개가 모두 있을 때만 그린다. 하나라도 없으면 마크업도 스크립트도 넣지 않는다.
+ * - giscus.app 스크립트는 댓글 칸이 화면 가까이 올 때만 불러온다(글 상세 JS 예산, NFR-02).
+ * - 사이트 테마(밝게·어둡게)를 따라가고, 어린이용 화면에서는 숨긴다(댓글 원칙).
+ */
+import {
+  PUBLIC_GISCUS_REPO,
+  PUBLIC_GISCUS_REPO_ID,
+  PUBLIC_GISCUS_CATEGORY,
+  PUBLIC_GISCUS_CATEGORY_ID,
+} from "astro:env/client";
+import GiscusFrame from "./GiscusFrame.astro";
+---
+
+{
+  PUBLIC_GISCUS_REPO &&
+    PUBLIC_GISCUS_REPO_ID &&
+    PUBLIC_GISCUS_CATEGORY &&
+    PUBLIC_GISCUS_CATEGORY_ID && (
+      <GiscusFrame
+        repo={PUBLIC_GISCUS_REPO}
+        repoId={PUBLIC_GISCUS_REPO_ID}
+        category={PUBLIC_GISCUS_CATEGORY}
+        categoryId={PUBLIC_GISCUS_CATEGORY_ID}
+      />
+    )
+}
