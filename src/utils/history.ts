@@ -20,6 +20,8 @@ export type Version = {
   lines: DiffLine[];
   /** 너무 길어서 잘랐는가 */
   truncated: boolean;
+  /** 이 버전에서 파일이 있던 경로(이름을 바꾼 글도 따라간다). 지운 버전이면 null */
+  path: string | null;
 };
 
 export type History = { versions: Version[]; shallow: boolean };
@@ -94,6 +96,7 @@ export function getHistory(filePath: string | undefined): History {
       removed: 0,
       lines: [],
       truncated: false,
+      path: null,
     };
     let inHunk = false;
     for (const line of rest) {
@@ -102,7 +105,14 @@ export function getHistory(filePath: string | undefined): History {
         push(v, { kind: "hunk", text: line.replace(/^(@@[^@]*@@).*/, "$1") });
         continue;
       }
-      if (!inHunk) continue; // diff --git·index·---·+++ 머리줄
+      if (!inHunk) {
+        // diff --git·index·---·+++ 머리줄. +++ 줄에서 이 버전의 파일 경로를 얻는다
+        if (line.startsWith("+++ ")) {
+          const p = line.slice(4);
+          v.path = p === "/dev/null" ? null : p.replace(/^b\//, "");
+        }
+        continue;
+      }
       if (line.startsWith("diff --git")) {
         inHunk = false;
         continue;
@@ -131,4 +141,19 @@ function push(v: Version, line: DiffLine) {
     return;
   }
   v.lines.push(line);
+}
+
+/**
+ * 버전마다 그때의 파일 전체 내용(두 버전 임의 비교용, B-14 후속). versions와 같은 순서.
+ * 읽지 못한 버전(지운 버전 등)은 null.
+ */
+export function getVersionTexts(versions: Version[]): (string | null)[] {
+  return versions.map(v => {
+    if (!v.path) return null;
+    try {
+      return git(["show", `${v.hash}:${v.path}`]);
+    } catch {
+      return null;
+    }
+  });
 }
