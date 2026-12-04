@@ -1,0 +1,56 @@
+# 예약 글 정기 재빌드(B-22, ADR-018). 매시 정각 조금 뒤에 "지난 65분 사이 공개 시각이 된 글"이 있으면
+# Workers Builds에 main 빌드를 한 번 요청한다. 없으면 아무것도 하지 않는다(빌드 시간 아끼기).
+# 켜기 전에 docs/scheduling.md의 '켤 때 할 일'을 먼저 한다(B-03 뒤).
+name: 예약 글 정기 재빌드
+
+on:
+  schedule:
+    # 매시 5분(UTC). GitHub 예약 실행은 몇 분~수십 분 늦을 수 있다.
+    - cron: "5 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "예약 글이 없어도 빌드 요청"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    name: 공개할 예약 글 확인 → 빌드 요청
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: 공개할 예약 글 찾기
+        id: due
+        run: npx tsx scripts/scheduled-due.ts --since 65
+
+      - name: Workers Builds에 main 빌드 요청
+        if: steps.due.outputs.due == 'true' || inputs.force
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_BUILDS_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_TRIGGER_ID: ${{ secrets.CF_BUILDS_TRIGGER_ID }}
+        run: |
+          curl -fsS -X POST \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/triggers/${CF_TRIGGER_ID}/builds" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data '{"branch":"main"}'
