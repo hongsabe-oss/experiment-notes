@@ -7,5 +7,6 @@ main에 push될 때 저절로 돌기 때문에, 아직 `.github/workflows/`에 �
 | --- | --- | --- |
 | `ai-derive.yml` | 원문이 병합되면 독자판·영어본 초안 PR을 연다 | AI 파생판 마일스톤 |
 | `ai-enhance.yml` | 글 보완 초안을 만든다 | AI 보완 마일스톤 |
+| `content-automerge.yml` | 관리 화면에서 쓴 `content/` 글 PR을 CI 통과 뒤 자동 병합 | 관리 화면 배포(B-30) 뒤, 저장소 auto-merge 허용 후(`docs/keystatic.md`) |
 
 켤 때: GitHub Actions secrets에 비밀값을 넣고, 파일을 `.github/workflows/`로 옮긴다.
