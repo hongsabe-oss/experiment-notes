@@ -64,6 +64,44 @@
   @apply max-w-app mx-auto w-full px-4;
 }
 
+/* C5 pill: 메뉴·검색·읽기 칩·테마 버튼. 터치 영역 44px, 현재 위치는 ink 채움 */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover:not([aria-disabled="true"], [aria-current="page"]) {
+    background-color: var(--highlighter);
+  }
+  &[aria-current="page"] {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+}
+
+/* 다크에서 형광펜 바탕 위 글자는 진한 종이색이어야 읽힌다 */
+:root[data-theme="dark"]
+  .pill:hover:not([aria-disabled="true"], [aria-current="page"]) {
+  color: var(--paper);
+}
+
+@utility pill-icon {
+  width: 44px;
+  padding-inline: 0;
+}
+
 @utility active-nav {
   @apply underline decoration-wavy decoration-2 underline-offset-8;
 }

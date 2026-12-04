@@ -33,9 +33,27 @@ export interface UIStrings {
     recentPosts: string;
     allPosts: string;
   };
+  /** 공통 헤더(B-06) */
+  header: {
+    mainMenu: string;
+    search: string;
+    /** 읽기 설정 칩 — 기능은 B-12에서 */
+    readingSettings: string;
+    readingDefault: string;
+    readingSoon: string;
+    themeLight: string;
+    themeDark: string;
+  };
   footer: {
     copyright: string;
     allRightsReserved: string;
+    /** 공통 푸터(B-06) */
+    siteInfo: string;
+    licenseLine: string;
+    licenses: string;
+    privacy: string;
+    rss: string;
+    llms: string;
   };
   pages: {
     tagTitle: string;
