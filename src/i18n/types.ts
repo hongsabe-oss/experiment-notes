@@ -52,6 +52,9 @@ export interface UIStrings {
     licenseLine: string;
     licenses: string;
     privacy: string;
+    community: string;
+    policies: string;
+    draft: string;
     rss: string;
     llms: string;
   };
