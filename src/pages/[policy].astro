@@ -1,7 +1,8 @@
 ---
 /**
- * 정책 페이지(라이선스·개인정보 처리방침). 푸터 링크가 열리도록 B-06에서 붙였다.
- * 내용은 src/content/pages/*.md, 화면 다듬기는 B-24.
+ * 정책 페이지(B-24): 라이선스·개인정보 처리방침·댓글 원칙. 푸터에서 연다.
+ * 내용은 src/content/pages/{licenses,privacy,community}.md, 주소는 routes.ts.
+ * `status: draft`인 페이지는 제목 아래에 '초안'을 표시한다(내용은 공개).
  */
 import { getEntry, render } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
@@ -13,9 +14,13 @@ import { routes } from "@/data/routes";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
+/** 주소 "/licenses" → policy "licenses" → pages/licenses.md */
+const policyId = (path: string) => path.replace(/^\//, "");
+
+const POLICY_PATHS = [routes.licenses(), routes.privacy(), routes.community()];
+
 export function getStaticPaths() {
-  // 주소는 routes.ts에서 받는다: "/licenses" → policy "licenses" → pages/licenses.md
-  return [routes.licenses(), routes.privacy()].map(path => {
+  return [routes.licenses(), routes.privacy(), routes.community()].map(path => {
     const policy = path.replace(/^\//, "");
     return { params: { policy }, props: { id: policy } };
   });
@@ -29,6 +34,23 @@ if (!page) {
 const { Content } = await render(page);
 const t = useTranslations(Astro.currentLocale ?? config.site.lang);
 const updated = page.data.updatedAt?.toISOString().slice(0, 10);
+const isDraft = page.data.status === "draft";
+const pageDesc = [
+  updated ? `${t.post.updatedAt}: ${updated}` : undefined,
+  isDraft ? t.footer.draft : undefined,
+]
+  .filter(Boolean)
+  .join(" · ");
+
+const labels: Record<string, string> = {
+  licenses: t.footer.licenses,
+  privacy: t.footer.privacy,
+  community: t.footer.community,
+};
+const others = POLICY_PATHS.filter(path => policyId(path) !== id).map(path => ({
+  href: path,
+  label: labels[policyId(path)] ?? policyId(path),
+}));
 ---
 
 <Layout
@@ -41,10 +63,60 @@ const updated = page.data.updatedAt?.toISOString().slice(0, 10);
   <Breadcrumb />
   <Main
     pageTitle={page.data.title}
-    pageDesc={updated ? `${t.post.updatedAt}: ${updated}` : undefined}
+    pageDesc={pageDesc || undefined}
     class="app-prose"
   >
     <Content />
+    <nav aria-label={t.footer.policies} class="policy-nav not-prose">
+      <h2 class="policy-nav-title">{t.footer.policies}</h2>
+      <ul>
+        {
+          others.map(link => (
+            <li>
+              <a href={link.href} class="policy-link">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
   </Main>
   <Footer />
 </Layout>
+
+<style>
+  .policy-nav {
+    margin-top: var(--space-10);
+    padding-top: var(--space-4);
+    border-top: var(--stroke) dashed var(--grid);
+  }
+  .policy-nav-title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .policy-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .policy-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--grid);
+    text-underline-offset: 4px;
+  }
+  .policy-link:hover {
+    text-decoration-color: var(--red-pen);
+  }
+</style>

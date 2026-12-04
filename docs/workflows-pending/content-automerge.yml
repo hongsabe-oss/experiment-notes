@@ -1,0 +1,45 @@
+# 관리 화면(Keystatic)에서 쓴 글 PR을 CI 통과 뒤 자동 병합한다(B-20, ADR-017).
+# 켜기 전에 docs/keystatic.md의 '켤 때 저장소 주인이 할 일'을 먼저 한다.
+# 이 워크플로는 자동 병합을 "예약"만 한다. 병합은 필수 체크가 통과한 뒤 GitHub가 한다.
+name: 글 PR 자동 병합
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    name: 글만 바뀐 content/ PR 자동 병합 켜기
+    # content/ 브랜치, 같은 저장소, 작성자 계정이 연 PR만
+    if: >-
+      startsWith(github.head_ref, 'content/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: 바뀐 파일이 글 폴더뿐인지 확인
+        run: |
+          others=$(gh pr diff "$PR" --repo "$REPO" --name-only \
+            | grep -vE '^src/content/(notes|lab|scrap|digest)/[a-z0-9-]+/' || true)
+          if [ -n "$others" ]; then
+            echo "글 폴더 밖 파일이 있어 자동 병합하지 않습니다:"
+            echo "$others"
+            gh pr merge "$PR" --repo "$REPO" --disable-auto || true
+            exit 0
+          fi
+          echo "ONLY_CONTENT=1" >> "$GITHUB_ENV"
+
+      - name: 자동 병합 켜기(스쿼시)
+        if: env.ONLY_CONTENT == '1'
+        run: gh pr merge "$PR" --repo "$REPO" --auto --squash
