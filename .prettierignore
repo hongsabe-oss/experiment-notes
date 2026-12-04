@@ -21,3 +21,5 @@
 /src/content/lab/*/ko.md
 /src/content/scrap/*/ko.md
 /src/content/digest/*/ko.md
+# 자동 생성 글꼴 CSS(scripts/build-fonts.mjs, ADR-019)
+/src/styles/fonts/
