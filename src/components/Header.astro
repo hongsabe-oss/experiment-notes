@@ -11,6 +11,7 @@ import IconMoon from "@/assets/icons/IconMoon.svg";
 import ReadingChip from "./ReadingChip.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import { useTranslations } from "@/i18n";
+import { routes } from "@/data/routes";
 import config from "@/config";
 
 const { site, features } = config;
@@ -27,26 +28,25 @@ const pathWithoutTrailingSlash =
 const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
 const firstSegment = currentPath.split("/").filter(Boolean)[0] ?? "";
 
-// 지금 있는 목록 화면으로 잇는다. 유형별 목록(노트·실험·스크랩)은 그 화면이 생길 때(B-16·B-17) 바꾼다.
+// 주소는 routes.ts에서. 아직 routes.ts에 없는 AstroPaper 화면(글·태그)은 i18n 주소에서 끝 슬래시만 뗀다(ADR-013).
+// 유형별 목록(노트·실험·스크랩)은 그 화면이 생길 때(B-16·B-17) 바꾼다.
+const noSlash = (url: string) =>
+  url.length > 1 ? url.replace(/\/+$/, "") : url;
 const menu = [
-  { key: "", label: t.nav.home, href: getRelativeLocaleUrl(locale, "") },
+  { key: "", label: t.nav.home, href: routes.home() },
   {
     key: "posts",
     label: t.nav.posts,
-    href: getRelativeLocaleUrl(locale, "posts"),
+    href: noSlash(getRelativeLocaleUrl(locale, "posts")),
   },
   {
     key: "tags",
     label: t.nav.tags,
-    href: getRelativeLocaleUrl(locale, "tags"),
+    href: noSlash(getRelativeLocaleUrl(locale, "tags")),
   },
-  {
-    key: "about",
-    label: t.nav.about,
-    href: getRelativeLocaleUrl(locale, "about"),
-  },
+  { key: "about", label: t.nav.about, href: routes.about() },
 ];
-const searchHref = getRelativeLocaleUrl(locale, "search");
+const searchHref = routes.search();
 ---
 
 <a id="skip-to-content" href="#main-content" class="skip-link">
@@ -55,7 +55,7 @@ const searchHref = getRelativeLocaleUrl(locale, "search");
 
 <header class="app-layout">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-3 py-4 sm:py-5">
-    <a href={getRelativeLocaleUrl(locale, "")} class="site-logo">
+    <a href={routes.home()} class="site-logo">
       <span class="site-logo-mark" aria-hidden="true"
         >{site.title.charAt(0)}</span
       >

@@ -3,7 +3,8 @@
   "name": "silheom-note",            // 사이트 이름 정해지면 변경 (ADR-009)
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  // html_handling: /notes/x 로 index.html을 바로 주고 /notes/x/ 는 슬래시 없는 주소로 보낸다(ADR-013)
+  "assets": { "directory": "./dist", "binding": "ASSETS", "html_handling": "drop-trailing-slash" },
   "observability": { "enabled": true }
   // P2: "kv_namespaces": [{ "binding": "INGEST_KV", "id": "<생성 후 입력>" }]
 }

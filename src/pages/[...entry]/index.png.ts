@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getPosts, type Post } from "@/utils/posts";
-import { getPostSlug } from "@/utils/getPostPaths";
+import { getEntryParam } from "@/utils/getPostPaths";
 import { postFilter } from "@/utils/postFilter";
 import { renderOgImage } from "@/utils/og/renderOgImage";
 import { CATEGORIES, type Category } from "@/data/taxonomy";
@@ -16,7 +16,7 @@ export async function getStaticPaths() {
   );
 
   return posts.map(post => ({
-    params: { slug: getPostSlug(post.id, post.filePath) },
+    params: { entry: getEntryParam(post) },
     props: post,
   }));
 }

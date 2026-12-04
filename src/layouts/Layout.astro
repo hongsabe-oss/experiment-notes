@@ -21,7 +21,13 @@ const {
   title = site.title,
   description = site.description,
   ogImage = resolveDefaultOgImagePath(config),
-  canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
+  // 주소 끝 슬래시는 떼고(루트 제외) 쿼리는 넣지 않는다(ADR-013, NFR-13).
+  canonicalURL = new URL(
+    Astro.url.pathname.length > 1
+      ? Astro.url.pathname.replace(/\/+$/, "")
+      : Astro.url.pathname,
+    Astro.site
+  ).href,
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);

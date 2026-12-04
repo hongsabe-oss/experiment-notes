@@ -11,7 +11,7 @@
     "http://localhost:4321/",
     "http://localhost:4321/about/",
     "http://localhost:4321/posts/",
-    "http://localhost:4321/posts/agent-division/",
+    "http://localhost:4321/notes/agent-division/",
     "http://localhost:4321/search/"
   ]
 }

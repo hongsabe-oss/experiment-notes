@@ -6,7 +6,11 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Datetime from "@/components/Datetime.astro";
 import Tag from "@/components/Tag.astro";
-import { getPostSlug, getPostUrl } from "@/utils/getPostPaths";
+import {
+  getCanonicalUrl,
+  getEntryParam,
+  getPostUrl,
+} from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
@@ -24,7 +28,7 @@ export async function getStaticPaths() {
   const sortedPosts = getSortedPosts(posts);
 
   return sortedPosts.map((post, index) => ({
-    params: { slug: getPostSlug(post.id, post.filePath) },
+    params: { entry: getEntryParam(post) },
     props: {
       post,
       // sortedPosts is newest-first, so "older" (prev) is a higher index
@@ -34,7 +38,7 @@ export async function getStaticPaths() {
           ? {
               id: sortedPosts[index + 1].id,
               title: sortedPosts[index + 1].data.title,
-              filePath: sortedPosts[index + 1].filePath,
+              href: getPostUrl(sortedPosts[index + 1]),
             }
           : null,
       nextPost:
@@ -42,7 +46,7 @@ export async function getStaticPaths() {
           ? {
               id: sortedPosts[index - 1].id,
               title: sortedPosts[index - 1].data.title,
-              filePath: sortedPosts[index - 1].filePath,
+              href: getPostUrl(sortedPosts[index - 1]),
             }
           : null,
     },
@@ -52,7 +56,7 @@ export async function getStaticPaths() {
 type AdjacentPost = {
   id: string;
   title: string;
-  filePath: string | undefined;
+  href: string;
 } | null;
 
 type Props = {
@@ -68,7 +72,7 @@ const {
   title,
   description,
   ogImage: initOgImage,
-  canonicalURL,
+  canonicalURL: customCanonical,
   pubDatetime,
   modDatetime,
   timezone,
@@ -89,12 +93,12 @@ if (typeof initOgImage === "string") {
 }
 
 if (!ogImageUrl && config.features.dynamicOgImage) {
-  const postUrl = getPostUrl(post.id, post.filePath, locale).replace(
-    /\/+$/,
-    ""
-  );
-  ogImageUrl = `${postUrl}/index.png`;
+  ogImageUrl = `${getPostUrl(post, locale)}/index.png`;
 }
+
+// canonical은 늘 원문 주소다. ?v=<독자판>으로 열어도 같다(ADR-003, NFR-13).
+const canonicalURL =
+  customCanonical ?? getCanonicalUrl(post, Astro.site, locale);
 
 const ogImage = ogImageUrl
   ? new URL(ogImageUrl, Astro.url.origin).href

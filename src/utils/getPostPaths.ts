@@ -1,31 +1,40 @@
-import { getRelativeLocaleUrl } from "astro:i18n";
+import { routes, canonical } from "@/data/routes";
+import type { Post } from "@/utils/posts";
 import config from "@/config";
 
-// B-02: 키트 컬렉션의 글 id는 이미 슬러그다(src/utils/posts.ts).
-// 하위 폴더를 주소에 넣던 AstroPaper 규칙은 쓰지 않는다. 주소 체계는 B-08에서 routes.ts로 옮긴다.
-function getPostSlugPath(id: string, _filePath: string | undefined): string {
-  return id;
-}
-
 /**
- * Returns the slug-only path for use as a route param in `getStaticPaths`.
- * No base prefix, no locale — Astro handles those at a higher level.
- * e.g. `/examples/my-post`
+ * 글 주소(B-08). 모든 주소는 src/data/routes.ts에서 만든다(규칙 1).
+ *  - 상세: routes.entry(type, slug) → /notes/<slug>, /lab/<slug>, /scrap/<slug>, /digest/<n>
+ *  - canonical: 독자판(?v=)·쿼리를 뗀 원문 주소(NFR-13)
+ *  - 옛 AstroPaper 주소 /posts/<slug>는 새 주소로 301(src/pages/posts/[slug].astro, _redirects)
  */
-export function getPostSlug(id: string, filePath: string | undefined): string {
-  return `/${getPostSlugPath(id, filePath)}`;
-}
+type PostRef = Pick<Post, "id"> & { data: Pick<Post["data"], "type"> };
 
-/**
- * Returns a fully navigable URL for use in `<a href>` and RSS links.
- * Applies both locale routing and the configured Astro base via
- * `getRelativeLocaleUrl`.
- * e.g. `/posts/my-post` or `/en/posts/my-post`
- */
+type Lang = "ko" | "en";
+const toLang = (locale: string | undefined): Lang =>
+  locale === "en" ? "en" : "ko";
+
+/** 화면 링크·RSS용 주소 */
 export function getPostUrl(
-  id: string,
-  filePath: string | undefined,
+  post: PostRef,
   locale: string | undefined = config.site.lang
 ): string {
-  return getRelativeLocaleUrl(locale, `posts/${getPostSlugPath(id, filePath)}`);
+  return routes.entry(post.data.type, post.id, toLang(locale));
+}
+
+/** [...entry] 동적 경로의 매개변수(앞 슬래시 없이) */
+export function getEntryParam(post: PostRef): string {
+  return routes.entry(post.data.type, post.id).replace(/^\//, "");
+}
+
+/** canonical 절대 주소. 독자판·쿼리와 상관없이 원문 */
+export function getCanonicalUrl(
+  post: PostRef,
+  site: URL | undefined,
+  locale: string | undefined = config.site.lang
+): string {
+  return new URL(
+    canonical(post.data.type, post.id, toLang(locale)),
+    site ?? config.site.url
+  ).href;
 }

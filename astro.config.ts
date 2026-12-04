@@ -21,6 +21,15 @@ import {
   rehypeInlineToc,
 } from "./src/utils/rehypeInlineToc";
 import config from "./astro-paper.config";
+import redirectsFile, {
+  readPublishedPosts,
+} from "./src/integrations/redirects";
+import { legacyPostRedirects } from "./src/data/redirects";
+
+// 옛 /posts/<slug> 리다이렉트 페이지는 사이트맵에서 뺀다(B-08)
+const legacyPaths = new Set(
+  legacyPostRedirects(readPublishedPosts()).map(r => r.from)
+);
 
 export default defineConfig({
   site: config.site.url,
@@ -28,8 +37,20 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: page =>
-        config.features?.showArchives !== false || !/\/archives\/?$/.test(page),
+        (config.features?.showArchives !== false ||
+          !/\/archives\/?$/.test(page)) &&
+        !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")),
+      // 주소 끝에 슬래시를 붙이지 않는다(routes.ts·canonical과 같게, ADR-013)
+      serialize: item => {
+        const url = new URL(item.url);
+        if (url.pathname.length > 1) {
+          url.pathname = url.pathname.replace(/\/+$/, "");
+        }
+        return { ...item, url: url.href };
+      },
     }),
+    // 옛 /posts/<slug> → 새 주소 301 표(dist/_redirects), B-08
+    redirectsFile(),
     inlineTocDeprecation(),
   ],
   i18n: {
