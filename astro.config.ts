@@ -48,7 +48,9 @@ export default defineConfig({
       filter: page =>
         (config.features?.showArchives !== false ||
           !/\/archives\/?$/.test(page)) &&
-        !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")),
+        !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")) &&
+        // 수정 이력 화면은 noindex라 사이트맵에 넣지 않는다(B-14)
+        !/\/history\/?$/.test(new URL(page).pathname),
       // 주소 끝에 슬래시를 붙이지 않는다(routes.ts·canonical과 같게, ADR-016)
       serialize: item => {
         const url = new URL(item.url);

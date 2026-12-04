@@ -43,6 +43,7 @@ export default {
     tags: "Tags",
     license: "CC BY 4.0",
     revisionNote: "{{date}} edit: {{note}}",
+    history: "View {{n}} revisions",
   },
   pagination: {
     prev: "Prev",

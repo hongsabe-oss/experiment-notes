@@ -17,6 +17,7 @@ import {
   getPostUrl,
 } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getHistory } from "@/utils/history";
 import {
   fullDate,
   getRelated,
@@ -57,6 +58,7 @@ const variants = await Promise.all(
 
 const { title, description, pubDatetime, modDatetime, tags } = post.data;
 const minutes = readingMinutes(post.source.body);
+const historyCount = getHistory(post.filePath).versions.length;
 const isModified = !!modDatetime && modDatetime > pubDatetime;
 
 // 목차: h2·h3만, 2개 이상일 때(독자판으로 바꾸면 숨긴다)
@@ -258,6 +260,13 @@ const tagHref = (tag: string) =>
         }
 
         <p class="entry-links" data-pagefind-ignore>
+          {
+            historyCount > 0 && (
+              <a href={routes.history(post.data.type, post.id)}>
+                {tplStr(t.entry.history, { n: historyCount })}
+              </a>
+            )
+          }
           <a href={routes.licenses()}>{t.entry.license}</a>
         </p>
       </article>
