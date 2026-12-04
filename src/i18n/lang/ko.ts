@@ -84,6 +84,10 @@ export default {
       "{{shared}} 판으로 공유받은 글이에요. 내 설정은 {{mine}}이에요.",
     useMine: "내 설정({{mine}})으로 보기",
     keepThis: "이대로 읽기",
+    theme: "테마",
+    themeSystem: "기기 설정대로",
+    language: "언어",
+    noTranslation: "이 화면은 아직 영어판이 없어요.",
   },
   band: {
     title: "어떻게 읽고 싶으세요?",

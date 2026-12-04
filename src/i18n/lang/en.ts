@@ -86,6 +86,10 @@ export default {
       "You opened the {{shared}} version from a link. Your setting is {{mine}}.",
     useMine: "Show my setting ({{mine}})",
     keepThis: "Keep reading this",
+    theme: "Theme",
+    themeSystem: "Match device",
+    language: "Language",
+    noTranslation: "This page has no Korean version yet.",
   },
   band: {
     title: "How would you like to read?",
