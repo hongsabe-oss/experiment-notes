@@ -1,0 +1,45 @@
+---
+/**
+ * 읽기 설정 칩 자리(B-06). 기능(독자판 고르기·글자 크기)은 B-12에서 붙인다.
+ * 지금은 현재 설정만 보여 주고 누를 수 없다고 알린다(aria-disabled라 초점은 받는다).
+ */
+import { useTranslations } from "@/i18n";
+import config from "@/config";
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const t = useTranslations(locale);
+---
+
+<button
+  type="button"
+  id="reading-chip"
+  class="pill"
+  aria-haspopup="dialog"
+  aria-disabled="true"
+  aria-label={`${t.header.readingSettings}: ${t.header.readingDefault}. ${t.header.readingSoon}`}
+  title={t.header.readingSoon}
+>
+  <span class="reading-chip-label">{t.header.readingDefault}</span>
+  <span aria-hidden="true" class="reading-chip-size">가</span>
+  <span aria-hidden="true">▾</span>
+</button>
+
+<style>
+  #reading-chip[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  .reading-chip-size {
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--stroke) solid var(--grid);
+  }
+  /* 좁은 화면에서는 "가 ▾"만 보인다. 이름은 aria-label에 있다 */
+  @media (max-width: 29.99rem) {
+    .reading-chip-label {
+      display: none;
+    }
+    .reading-chip-size {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+  }
+</style>

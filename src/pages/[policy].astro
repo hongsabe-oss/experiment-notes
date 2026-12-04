@@ -1,0 +1,50 @@
+---
+/**
+ * 정책 페이지(라이선스·개인정보 처리방침). 푸터 링크가 열리도록 B-06에서 붙였다.
+ * 내용은 src/content/pages/*.md, 화면 다듬기는 B-24.
+ */
+import { getEntry, render } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import { routes } from "@/data/routes";
+import { useTranslations } from "@/i18n";
+import config from "@/config";
+
+export function getStaticPaths() {
+  // 주소는 routes.ts에서 받는다: "/licenses" → policy "licenses" → pages/licenses.md
+  return [routes.licenses(), routes.privacy()].map(path => {
+    const policy = path.replace(/^\//, "");
+    return { params: { policy }, props: { id: policy } };
+  });
+}
+
+const { id } = Astro.props;
+const page = await getEntry("pages", id);
+if (!page) {
+  throw new Error(`src/content/pages/${id}.md가 없습니다.`);
+}
+const { Content } = await render(page);
+const t = useTranslations(Astro.currentLocale ?? config.site.lang);
+const updated = page.data.updatedAt?.toISOString().slice(0, 10);
+---
+
+<Layout
+  title={`${page.data.title} | ${config.site.title}`}
+  description={page.data.description}
+  ogImage={page.data.ogImage}
+  canonicalURL={page.data.canonicalURL}
+>
+  <Header />
+  <Breadcrumb />
+  <Main
+    pageTitle={page.data.title}
+    pageDesc={updated ? `${t.post.updatedAt}: ${updated}` : undefined}
+    class="app-prose"
+  >
+    <Content />
+  </Main>
+  <Footer />
+</Layout>

@@ -176,11 +176,9 @@ const items = withToc ? buildTocTree(headings) : [];
     justify-content: center;
     border-radius: 9999px;
     border: 2px solid transparent;
-    background: var(--color-background) padding-box;
+    background: var(--color-surface) padding-box;
     color: var(--color-foreground);
-    box-shadow:
-      0 10px 15px -3px rgb(0 0 0 / 0.15),
-      0 4px 6px -4px rgb(0 0 0 / 0.15);
+    box-shadow: var(--shadow-hard);
   }
   /* The ring is the scroll progress: a 4px accent arc over a 2px track, showing
      through the button's transparent border. Accent and track have similar
@@ -209,7 +207,7 @@ const items = withToc ? buildTocTree(headings) : [];
   /* Dashed, so it doesn't read as a second progress ring. The offset clears the
      arc, which sticks out 2px past the button. */
   .post-fab-btn:focus-visible {
-    outline: 2px dashed var(--color-accent);
+    outline: var(--focus-ring-width) solid var(--color-ink);
     outline-offset: 4px;
     color: var(--color-accent);
   }
@@ -239,12 +237,12 @@ const items = withToc ? buildTocTree(headings) : [];
     max-height: min(60dvh, 28rem);
     flex-direction: column;
     padding: 0;
-    border: 1px solid var(--color-border);
-    border-radius: 0.5rem;
-    background: var(--color-background);
+    border: var(--stroke) solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
     color: var(--color-foreground);
     font-size: 0.9rem;
-    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.2);
+    box-shadow: var(--shadow-hard);
   }
   .toc-popover:popover-open {
     display: flex;

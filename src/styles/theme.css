@@ -1,34 +1,37 @@
-/* Register design tokens for Tailwind v4 */
+/*
+ * AstroPaper 화면이 쓰는 이름을 디자인 시스템 토큰(tokens.css)에 잇는다.
+ * 색 값은 여기에 쓰지 않는다. 값은 tokens.css 한 곳에만 있다.
+ * (npm run lint:colors 가 토큰 밖 색 값을 막는다)
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --font-app: var(--font-google-sans-code);
-}
+  /* AstroPaper 기존 이름 */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-accent: var(--red-pen);
+  --color-accent-foreground: var(--surface);
+  /* AstroPaper의 muted는 '옅은 바탕'이라 모눈 선 색을 쓴다. 글자용 보조색은 muted-foreground. */
+  --color-muted: var(--grid);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--grid);
 
-/* Light theme values */
-:root,
-[data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
-  --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
-}
+  /* C5 토큰을 Tailwind 색 이름으로도 쓴다: bg-paper, text-ink, bg-tile-mint 등 */
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-grid: var(--grid);
+  --color-highlighter: var(--highlighter);
+  --color-red-pen: var(--red-pen);
+  --color-red-pen-deep: var(--red-pen-deep);
+  --color-tile-lavender: var(--tile-lavender);
+  --color-tile-peach: var(--tile-peach);
+  --color-tile-mint: var(--tile-mint);
+  --color-tile-butter: var(--tile-butter);
+  --color-tile-sky: var(--tile-sky);
+  --color-tile-rose: var(--tile-rose);
 
-/* Dark theme values */
-[data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
-  --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #ab4b08;
+  /* 글꼴: 본문은 tokens.css의 --font-sans(Pretendard). font-sans 유틸리티도 같은 값을 쓴다.
+     반경·그림자·손글씨 글꼴은 rounded-(--radius-card), shadow-(--shadow-hard),
+     font-(family-name:--font-pen)처럼 토큰을 그대로 부른다. */
+  --font-app: var(--font-sans);
+  --font-mono: var(--font-google-sans-code), ui-monospace, monospace;
 }

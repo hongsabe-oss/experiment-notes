@@ -246,6 +246,8 @@ const items = buildTocTree(headings);
         calc(var(--toc-space) - var(--toc-gap) - var(--toc-edge))
       );
       container-type: inline-size;
+      /* 종이 밖(모눈 위)에 놓이므로 단색 바탕을 깐다 */
+      background-color: var(--color-background);
     }
     /* Too narrow to read, so the floating button takes over. */
     @container (width < 7.5rem) {
