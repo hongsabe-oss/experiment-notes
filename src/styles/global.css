@@ -86,10 +86,15 @@
   text-decoration: none;
   white-space: nowrap;
 
-  &:hover:not([aria-disabled="true"], [aria-current="page"]) {
+  &:hover:not(
+      [aria-disabled="true"],
+      [aria-current="page"],
+      [aria-current="true"]
+    ) {
     background-color: var(--highlighter);
   }
-  &[aria-current="page"] {
+  &[aria-current="page"],
+  &[aria-current="true"] {
     background-color: var(--ink);
     color: var(--paper);
   }
@@ -97,7 +102,11 @@
 
 /* 다크에서 형광펜 바탕 위 글자는 진한 종이색이어야 읽힌다 */
 :root[data-theme="dark"]
-  .pill:hover:not([aria-disabled="true"], [aria-current="page"]) {
+  .pill:hover:not(
+    [aria-disabled="true"],
+    [aria-current="page"],
+    [aria-current="true"]
+  ) {
   color: var(--paper);
 }
 

@@ -15,8 +15,8 @@ export type ScrapItem =
 const hasAgent =
   Object.keys(import.meta.glob("/src/content/agent/**/*.md")).length > 0;
 
-/** 공개된 에이전트 글(초안·예약 제외) */
-async function getAgentPosts(now: Date) {
+/** 공개된 에이전트 글(초안·예약 제외). 카테고리 페이지(B-16)도 쓴다 */
+export async function getAgentPosts(now: Date) {
   if (!hasAgent) return [];
   return getCollection(
     "agent",

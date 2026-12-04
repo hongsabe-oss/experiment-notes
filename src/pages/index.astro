@@ -13,6 +13,7 @@ import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import CategoryNav from "@/components/lists/CategoryNav.astro";
 import { routes } from "@/data/routes";
 import { LAB_STATUSES, STAGES, TYPES } from "@/data/taxonomy";
 import { SITE } from "@/site.config";
@@ -41,6 +42,7 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
   <Header />
   <main id="main-content" class="app-layout home">
     <h1 class="sr-only">{config.site.title}</h1>
+    <div class="home-cats"><CategoryNav /></div>
 
     <div class="home-grid">
       {
@@ -128,6 +130,9 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
             <p class="home-pen home-pen-deep" aria-hidden="true">
               실패도 그대로 공개!
             </p>
+            <a class="home-text-link" href={routes.type("lab")}>
+              실험실 모두 보기
+            </a>
           </section>
         )
       }
@@ -160,6 +165,9 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
                 );
               })}
             </ul>
+            <a class="home-text-link" href={routes.type("note")}>
+              노트 모두 보기
+            </a>
           </section>
         )
       }
@@ -212,6 +220,9 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
                 {isThisWeek ? "이번 주 스크랩" : "최근 스크랩"} · 고른 소식과 내
                 한마디
               </h2>
+              <a class="home-text-link" href={routes.type("scrap")}>
+                스크랩 모두 보기
+              </a>
             </div>
             <ul class="home-notes">
               {week.map((item, i) => (
@@ -419,6 +430,16 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
   }
   .home-bar[data-status="failed"] span {
     background: var(--red-pen-deep);
+  }
+  .home-cats {
+    margin-block-end: var(--space-4);
+  }
+  .home-scrap-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
   }
   .home-label {
     font-size: var(--fs-meta);

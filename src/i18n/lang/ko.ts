@@ -8,6 +8,11 @@ export default {
     about: "소개",
     archives: "보관함",
     search: "검색",
+    notes: "노트",
+    lab: "실험실",
+    scrap: "스크랩",
+    categories: "카테고리",
+    all: "전체",
   },
   post: {
     publishedAt: "게시일",
