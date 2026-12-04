@@ -1,0 +1,139 @@
+---
+/**
+ * Giscus 댓글 칸 본체. Comments.astro가 설정 값이 모두 있을 때만 그린다.
+ * 그래서 이 컴포넌트의 스크립트도 설정이 없으면 페이지에 실리지 않는다.
+ */
+import { routes } from "@/data/routes";
+
+type Props = {
+  repo: string;
+  repoId: string;
+  category: string;
+  categoryId: string;
+};
+const { repo, repoId, category, categoryId } = Astro.props;
+---
+
+<section
+  class="comments"
+  aria-labelledby="comments-title"
+  data-pagefind-ignore
+  data-giscus-root
+  data-repo={repo}
+  data-repo-id={repoId}
+  data-category={category}
+  data-category-id={categoryId}
+>
+  <h2 id="comments-title">댓글</h2>
+  <p class="comments-note">
+    GitHub 계정으로 남길 수 있어요. 남기기 전에{" "}
+    <a href={routes.community()}>댓글 원칙</a>을 읽어 주세요.
+  </p>
+  <div class="comments-frame" data-giscus-slot>
+    <p class="comments-loading">댓글을 불러오는 중이에요.</p>
+  </div>
+  <noscript>
+    <p class="comments-note">댓글을 보려면 자바스크립트를 켜 주세요.</p>
+  </noscript>
+</section>
+
+<script>
+  const GISCUS_ORIGIN = "https://giscus.app";
+  const themeOf = () =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+
+  function load(root: HTMLElement) {
+    const slot = root.querySelector<HTMLElement>("[data-giscus-slot]");
+    if (!slot || root.dataset.loaded === "1") return;
+    root.dataset.loaded = "1";
+    const s = document.createElement("script");
+    s.src = `${GISCUS_ORIGIN}/client.js`;
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    const attrs: Record<string, string> = {
+      "data-repo": root.dataset.repo ?? "",
+      "data-repo-id": root.dataset.repoId ?? "",
+      "data-category": root.dataset.category ?? "",
+      "data-category-id": root.dataset.categoryId ?? "",
+      "data-mapping": "pathname",
+      "data-strict": "1",
+      "data-reactions-enabled": "1",
+      "data-emit-metadata": "0",
+      "data-input-position": "top",
+      "data-theme": themeOf(),
+      "data-lang": "ko",
+      "data-loading": "lazy",
+    };
+    for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+    slot.replaceChildren(s);
+  }
+
+  // 사이트 테마가 바뀌면 이미 열린 댓글 창에도 알린다.
+  // 어린이용에서 다른 판으로 바꾸면 그때 댓글을 불러온다.
+  new MutationObserver(records => {
+    if (records.some(r => r.attributeName === "data-reader")) init();
+    const frame = document.querySelector<HTMLIFrameElement>(
+      "iframe.giscus-frame"
+    );
+    frame?.contentWindow?.postMessage(
+      { giscus: { setConfig: { theme: themeOf() } } },
+      GISCUS_ORIGIN
+    );
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme", "data-reader"],
+  });
+
+  function init() {
+    const root = document.querySelector<HTMLElement>("[data-giscus-root]");
+    if (!root) return;
+    // 어린이용 화면에서는 댓글을 불러오지 않는다(CSS로도 숨김)
+    if (document.documentElement.dataset.reader === "kids") return;
+    if (root.dataset.watching === "1") return;
+    root.dataset.watching = "1";
+    if (!("IntersectionObserver" in window)) return load(root);
+    const io = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          io.disconnect();
+          load(root);
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(root);
+  }
+
+  // 처음 열 때와 페이지를 옮길 때(ClientRouter) 모두 불린다
+  document.addEventListener("astro:page-load", init);
+</script>
+
+<style>
+  .comments {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-block-start: var(--space-6);
+    padding-block-start: var(--space-6);
+    border-block-start: var(--stroke) solid var(--grid);
+  }
+  .comments h2 {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    font-weight: 800;
+  }
+  .comments-note,
+  .comments-loading {
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .comments-note a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  :global([data-reader="kids"]) .comments {
+    display: none;
+  }
+</style>

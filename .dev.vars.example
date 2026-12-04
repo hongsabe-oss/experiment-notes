@@ -10,3 +10,9 @@ KEYSTATIC_ADMIN=
 # P2
 INGEST_HMAC_SECRET=
 TELEGRAM_BOT_TOKEN=
+# 댓글(Giscus). 비밀값이 아닌 공개 값이고, 런타임이 아니라 빌드 때 읽는다.
+# 여기가 아니라 Workers Builds 빌드 변수에 넣는다. 절차: docs/giscus.md
+PUBLIC_GISCUS_REPO=
+PUBLIC_GISCUS_REPO_ID=
+PUBLIC_GISCUS_CATEGORY=
+PUBLIC_GISCUS_CATEGORY_ID=
