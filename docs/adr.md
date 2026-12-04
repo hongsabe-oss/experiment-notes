@@ -87,3 +87,9 @@
 - 결정: Pretendard는 공식 동적 서브셋(unicode-range 조각 92개, 자주 쓰는 한글이 앞 순위)을 `public/fonts/pretendard/`에 두고 굵기는 400·700·800만 쓴다. 드문 한글 조각은 unicode-range를 처음~끝 한 구간으로 줄이고 먼저 선언해(나중 선언이 겹치는 글자를 가져감) CSS를 약 1/5로 줄인다. `@font-face`는 묶음 CSS(외부 파일, 캐시됨)에 넣고 HTML에는 넣지 않는다. 모든 화면이 쓰는 조각(라틴·문장 부호·가장 자주 쓰는 한글) 400·800만 preload. Nanum Pen Script도 같은 방식으로 직접 두고, `--font-pen`을 쓰는 컴포넌트만 그 CSS를 불러온다('글자 크게·쉽게'에서는 손글씨를 끄므로 받지 않음). 모두 `font-display: swap`. 생성은 `scripts/build-fonts.mjs`(손으로 돌리고 결과를 커밋, 빌드에서는 돌지 않음). 코드 글꼴은 Astro Fonts 그대로.
 - 결과: 첫 화면 글꼴 전송량 약 900KB~1.09MB → 약 360~500KB, HTML 약 71KB → 23KB(측정은 PR 설명). 저장소에 woff2 조각 약 5.6MB가 늘었다. 500·600 굵기는 400·700으로 보인다. Astro Fonts의 대체 글꼴 크기 맞춤은 `src/styles/fonts.css`의 "Pretendard Fallback"으로 옮겼다.
 
+## ADR-020 실험 진행 상태에 '중단'(stopped)을 더한다
+- 상태: 확정 (2026-12-04)
+- 맥락: 설계 메모(화면 설계 P1-5)에는 '중단' 상태가 있는데 스키마는 `planned|running|done|failed`뿐이었다(B-11에서 미룸). 결과를 보기 전에 멈춘 실험을 '실패'로 적으면 가설이 틀렸다는 뜻으로 읽힌다.
+- 결정: `labSchema.status`에 `stopped`를 더한다(화면 이름 '중단', 배지 타일 라벤더). 진행도 막대는 frontmatter의 `progress`(멈춘 지점)를 줄무늬로 그리고, 머리에 "도중에 멈춘 실험" 안내를 둔다. 멈춘 이유는 본문에 쓴다. 기존 값은 그대로라 기존 글은 바꿀 필요가 없다.
+- 결과: Keystatic 선택지·실험 템플릿·글쓰기 안내에 '중단'이 생긴다. 다시 시작하면 `running`으로 바꾼다.
+

@@ -12,7 +12,7 @@ import { LAB_STATUSES } from "@/data/taxonomy";
 type Props = { lab: Lab };
 const { lab } = Astro.props;
 const status = LAB_STATUSES[lab.status];
-// 완료는 100%, 계획은 0%. 진행 중·실패는 frontmatter의 progress(없으면 막대를 그리지 않는다)
+// 완료는 100%, 계획은 0%. 진행 중·실패·중단은 frontmatter의 progress(없으면 막대를 그리지 않는다)
 const progress =
   lab.status === "done"
     ? 100
@@ -51,6 +51,17 @@ const label = `진행도 ${progress}%`;
         </p>
         <p class="lab-pen" aria-hidden="true">
           실패도 지우지 않고 남겨 둠!
+        </p>
+      </div>
+    )
+  }
+
+  {
+    lab.status === "stopped" && (
+      <div class="lab-stopped" role="note">
+        <p>
+          <b>도중에 멈춘 실험이에요.</b> 결과를 내기 전에 멈췄어요. 멈춘 지점과
+          이유는 아래 기록에 남겨 둬요.
         </p>
       </div>
     )
@@ -122,6 +133,24 @@ const label = `진행도 ${progress}%`;
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
     font-weight: 700;
+  }
+  /* 중단: 막대를 잉크·회색 줄무늬로. 색만으로 구분하지 않고 안내 문구를 함께 둔다 */
+  [data-status="stopped"] .lab-bar span {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--ink),
+      var(--ink) 4px,
+      var(--muted) 4px,
+      var(--muted) 8px
+    );
+  }
+  .lab-stopped {
+    padding: var(--space-4);
+    border: var(--stroke) dashed var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--tile-lavender);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
   }
   .lab-failed {
     padding: var(--space-4);
