@@ -1,3 +1,28 @@
+# 실험노트 (임시 이름)
+
+개인 지식 공유 사이트. [AstroPaper](https://github.com/satnaing/astro-paper) v7.2.1을 포크해 만든다.
+사이트 이름·주소·언어·시간대는 `astro-paper.config.ts` 한 곳에서 고친다(지금은 임시값: `실험노트`, `https://example.dev`).
+
+## 명령
+
+| 명령               | 하는 일                                                                                     |
+| :----------------- | :------------------------------------------------------------------------------------------ |
+| `npm install`      | 의존성 설치                                                                                 |
+| `npm run dev`      | 개발 서버 (`localhost:4321`)                                                                |
+| `npm run build`    | `astro check` → `astro build` → Pagefind 색인                                               |
+| `npm run validate` | 배포 전 검증. 지금은 `npm run build`와 같다(`astro check`로 타입·콘텐츠 스키마 검사 + 빌드) |
+
+> `validate`는 나중에 설계 키트의 스키마 검사가 들어갈 자리다. 검사 스크립트가 생기면 `"validate": "<스키마 검사> && npm run build"` 형태로 앞에 붙인다.
+
+## 라이선스
+
+- **코드**: MIT License. AstroPaper 원 저작권 표시(Copyright (c) 2023 Sat Naing)를 유지한다. → [LICENSE](LICENSE)
+- **글**: `src/content/` 아래의 글과 페이지(예: `src/content/posts/`, `src/content/pages/`)는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)으로 공개한다. 단, 지금 들어 있는 AstroPaper 샘플 글은 원 저작자의 것이며 이후 교체된다(B-07).
+
+---
+
+아래는 AstroPaper 원본 README다.
+
 # AstroPaper 📄
 
 ![AstroPaper](public/default-og.jpg)
@@ -160,6 +185,8 @@ If you have any suggestions/feedback, you can contact me via [my email](mailto:s
 ## 📜 License
 
 Licensed under the MIT License, Copyright © 2026
+
+(이 포크의 라이선스 구분은 맨 위 "라이선스" 절을 본다.)
 
 ---
 

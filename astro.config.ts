@@ -33,8 +33,8 @@ export default defineConfig({
     inlineTocDeprecation(),
   ],
   i18n: {
-    locales: ["en"],
-    defaultLocale: "en",
+    locales: [config.site.lang ?? "en"],
+    defaultLocale: config.site.lang ?? "en",
     routing: {
       prefixDefaultLocale: false,
     },

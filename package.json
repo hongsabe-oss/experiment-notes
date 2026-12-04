@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build && pagefind --site dist && node copy-pagefind.mjs",
+    "validate": "npm run build",
     "preview": "astro preview",
     "sync": "astro sync",
     "astro": "astro",
