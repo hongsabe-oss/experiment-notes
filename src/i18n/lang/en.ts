@@ -84,6 +84,7 @@ export default {
   band: {
     title: "How would you like to read?",
     desc: "We ask only once. You can change it anytime in Reading settings at the top.",
+    startLink: "New here? Take a look around",
   },
   footer: {
     copyright: "Copyright",

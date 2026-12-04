@@ -1,0 +1,260 @@
+---
+/**
+ * 처음 오셨나요(B-15, FR-VIEW-10) — 화면 설계 "P1-4 처음 오셨나요".
+ * 위: 세 갈래 길(쉬운 판이 있는 노트 · 실험 · 소식). 아래: 작성자가 쓰는 본문(src/content/pages/start.md).
+ * 홈의 "처음 오셨나요?" 카드와 첫 방문 하단 띠에서 이 페이지로 온다.
+ */
+import { getEntry, render } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import { getPosts, type Post } from "@/utils/posts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { routes } from "@/data/routes";
+import { TYPES } from "@/data/taxonomy";
+import config from "@/config";
+
+const page = await getEntry("pages", "start");
+if (!page) throw new Error("src/content/pages/start.md가 없습니다.");
+const { Content } = await render(page);
+
+const posts = await getPosts();
+const latest = (a: Post, b: Post) =>
+  b.data.pubDatetime.getTime() - a.data.pubDatetime.getTime();
+const ofType = (t: Post["data"]["type"]) =>
+  posts.filter(p => p.data.type === t).sort(latest);
+
+// 1) 쉬운 판을 켠 노트부터, 모자라면 최근 노트로 채운다
+const notes = ofType("note");
+const easyNotes = [
+  ...notes.filter(
+    p => p.source.data.type === "note" && p.source.data.readersEnabled
+  ),
+  ...notes.filter(
+    p => !(p.source.data.type === "note" && p.source.data.readersEnabled)
+  ),
+].slice(0, 3);
+// 2) 실험
+const labs = ofType("lab").slice(0, 3);
+// 3) 소식: 최근 다이제스트 + 스크랩
+const news = [...ofType("digest").slice(0, 1), ...ofType("scrap")].slice(0, 3);
+
+const paths = [
+  {
+    id: "easy",
+    title: "AI가 처음이라면",
+    desc: "쉬운 판이 있는 노트부터 읽어 보세요. 위쪽 '읽기 설정'에서 눈높이를 고를 수 있어요.",
+    tile: "tile-butter",
+    items: easyNotes,
+  },
+  {
+    id: "lab",
+    title: "직접 만들어 보고 싶다면",
+    desc: "가설·환경·결과를 그대로 남긴 실험 기록이에요. 실패한 실험도 지우지 않아요.",
+    tile: "tile-lavender",
+    items: labs,
+  },
+  {
+    id: "news",
+    title: "소식만 빠르게",
+    desc: "고른 소식과 내 한마디, 한 주를 묶은 다이제스트예요.",
+    tile: "tile-sky",
+    items: news,
+    rss: true,
+  },
+] as const;
+
+const description =
+  page.data.description ??
+  "이 사이트에 어떤 글이 있고, 어디부터 읽으면 좋은지 한 장에 모았어요.";
+const updated = page.data.updatedAt?.toISOString().slice(0, 10);
+---
+
+<Layout
+  wide
+  title={`${page.data.title} | ${config.site.title}`}
+  description={description}
+  ogImage={page.data.ogImage}
+  canonicalURL={page.data.canonicalURL}
+>
+  <Header />
+  <main id="main-content" class="app-layout start">
+    <section class="card card-hero start-hero" aria-labelledby="start-title">
+      <h1 id="start-title" class="start-title">{page.data.title}</h1>
+      <p class="start-desc">{description}</p>
+      <p class="start-pen" aria-hidden="true">세 갈래 중 하나만 골라도 돼요!</p>
+    </section>
+
+    <div class="start-paths">
+      {
+        paths.map(path => (
+          <section
+            class="card start-path"
+            style={`--card-bg: var(--${path.tile})`}
+            aria-labelledby={`path-${path.id}`}
+          >
+            <h2 id={`path-${path.id}`} class="start-path-title">
+              {path.title}
+            </h2>
+            <p>{path.desc}</p>
+            {path.items.length > 0 ? (
+              <ul>
+                {path.items.map(p => (
+                  <li>
+                    <span class="start-type">{TYPES[p.data.type].ko}</span>
+                    <a href={getPostUrl(p)}>{p.data.title}</a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="start-empty">아직 글이 없어요. 곧 채울게요.</p>
+            )}
+            {"rss" in path && path.rss && (
+              <a class="start-button" href={routes.rss()}>
+                <span>RSS로 받기</span>
+                <IconArrowRight class="start-arrow" aria-hidden="true" />
+              </a>
+            )}
+          </section>
+        ))
+      }
+    </div>
+
+    <article class="card start-body">
+      <div class="app-prose">
+        <Content />
+      </div>
+      {updated && <p class="start-updated">고친 날: {updated}</p>}
+    </article>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .start {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block: var(--space-6);
+  }
+  .start-hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .start-title {
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+    font-weight: 900;
+  }
+  .start-desc {
+    max-width: var(--measure);
+    color: var(--muted);
+    font-size: var(--fs-body-large);
+    line-height: var(--lh-body);
+  }
+  .start-pen {
+    display: inline-block;
+    align-self: flex-start;
+    margin: 0;
+    color: var(--red-pen);
+    font-family: var(--font-pen);
+    font-size: var(--fs-pen-note);
+    line-height: var(--lh-pen-note);
+    transform: rotate(-2deg);
+  }
+  .start-paths {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-4);
+  }
+  .start-path {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .start-path-title {
+    font-size: var(--fs-body-large);
+    line-height: 1.35;
+    font-weight: 800;
+  }
+  .start-path p {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .start-path ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .start-path li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding-block: var(--space-1);
+    border-block-start: var(--stroke) solid var(--grid);
+  }
+  .start-path li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .start-path li a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .start-type {
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+    font-weight: 700;
+  }
+  .start-empty {
+    font-style: italic;
+  }
+  .start-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 54px;
+    margin-block-start: auto;
+    padding-inline: var(--space-6);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .start-button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .start-arrow {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .start-body {
+    max-width: calc(var(--measure) + 2 * var(--space-10));
+  }
+  .start-body :global(.app-prose > :first-child) {
+    margin-block-start: 0;
+  }
+  .start-updated {
+    margin-block-start: var(--space-4);
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  :global(:root[data-reading="easy"]) .start-pen {
+    display: none;
+  }
+</style>

@@ -83,6 +83,8 @@ export interface UIStrings {
   band: {
     title: string;
     desc: string;
+    /** 처음 오셨나요 페이지(B-15)로 가는 링크 */
+    startLink: string;
   };
   footer: {
     copyright: string;
