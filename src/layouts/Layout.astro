@@ -16,6 +16,8 @@ type Props = {
   canonicalURL?: string;
   /** 넓은 종이(글 상세·홈 등 카드 배치 화면). 기본은 한 단 읽기 폭 */
   wide?: boolean;
+  /** 같은 화면의 다른 언어판 주소. 읽기 설정 창의 '언어'가 이 값을 쓴다(B-12) */
+  alternates?: { lang: "ko" | "en"; href: string }[];
 };
 
 const { site } = config;
@@ -32,6 +34,7 @@ const {
     Astro.site
   ).href,
   wide = false,
+  alternates = [],
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
@@ -50,6 +53,11 @@ const rssHref = getAssetPath("rss.xml");
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
     <link rel="icon" href={getAssetPath("favicon.ico")} />
     <link rel="canonical" href={canonicalURL} />
+    {
+      alternates.map(a => (
+        <link rel="alternate" hreflang={a.lang} href={a.href} />
+      ))
+    }
     <meta name="generator" content={Astro.generator} />
 
     <!-- Font: 본문 Pretendard(서브셋)만 미리 받는다 -->

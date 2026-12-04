@@ -3,7 +3,8 @@
  * 읽기 설정 칩(B-12, FR-READ-01~03) — 화면 설계 "공통 ② 읽기 설정 칩".
  * 칩에는 지금 설정이 글자로 보이고, 누르면 눈높이·글자 크기를 한곳에서 바꾼다.
  * 고르면 바로 적용되고 이 기기(localStorage)에 남는다. 새로고침해도 유지된다.
- * 테마는 옆의 테마 버튼이, 언어는 영어판 화면이 생기면 따로 붙인다.
+ * 테마(기기 설정대로·밝게·어둡게)는 옆의 테마 버튼과 같은 값을 쓴다(src/scripts/theme.ts).
+ * 언어는 이 화면의 다른 언어판(<link rel="alternate" hreflang>)이 있을 때만 고를 수 있고, 고르면 그 주소로 간다.
  */
 import { useTranslations } from "@/i18n";
 import { SITE } from "@/site.config";
@@ -19,6 +20,15 @@ const sizes = [
   ["small", t.reading.sizeSmall],
   ["normal", t.reading.sizeNormal],
   ["large", t.reading.sizeLarge],
+] as const;
+const themes = [
+  ["system", t.reading.themeSystem],
+  ["light", t.header.themeLight],
+  ["dark", t.header.themeDark],
+] as const;
+const languages = [
+  ["ko", "한국어"],
+  ["en", "English"],
 ] as const;
 ---
 
@@ -100,6 +110,47 @@ const sizes = [
 
     <p class="reading-easy-note">{t.reading.easyNote}</p>
 
+    <fieldset>
+      <legend>{t.reading.theme}</legend>
+      <div class="reading-options reading-options-3">
+        {
+          themes.map(([key, label]) => (
+            <label class="reading-option">
+              <input type="radio" name="reading-theme" value={key} />
+              <span>{label}</span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t.reading.language}</legend>
+      <div class="reading-options reading-options-2">
+        {
+          languages.map(([key, label]) => (
+            <label class="reading-option">
+              <input
+                type="radio"
+                name="reading-lang"
+                value={key}
+                lang={key}
+                checked={key === locale}
+                disabled={key !== locale}
+                aria-describedby={
+                  key !== locale ? "reading-lang-note" : undefined
+                }
+              />
+              <span lang={key}>{label}</span>
+            </label>
+          ))
+        }
+      </div>
+      <p id="reading-lang-note" class="reading-easy-note" data-lang-note>
+        {t.reading.noTranslation}
+      </p>
+    </fieldset>
+
     <div class="reading-panel-foot">
       <span>{t.reading.saved}</span>
       <button type="button" class="reading-reset" data-reading-reset>
@@ -160,6 +211,9 @@ const sizes = [
       top: auto;
       bottom: var(--space-4);
       width: auto;
+      /* 낮은 화면에서도 창 안에서 스크롤한다 */
+      max-height: calc(100dvh - 2 * var(--space-4));
+      overflow-y: auto;
     }
   }
   .reading-panel-head {
@@ -228,6 +282,14 @@ const sizes = [
   :global([data-theme="dark"]) .reading-option input:checked + span {
     color: var(--paper);
   }
+  /* 다른 언어판이 없는 언어: 고를 수 없다는 것을 점선으로도 알린다 */
+  .reading-option input:disabled + span {
+    border-style: dashed;
+    color: var(--muted);
+  }
+  .reading-option input:disabled {
+    cursor: not-allowed;
+  }
   .reading-option input:focus-visible + span {
     outline: var(--focus-ring-width) solid var(--ink);
     outline-offset: var(--focus-ring-offset);
@@ -276,6 +338,36 @@ const sizes = [
     DEFAULT_PREF,
     type ReadingPref,
   } from "@/scripts/reading";
+  import { getThemePref, setThemePref, type ThemePref } from "@/scripts/theme";
+
+  function reflectTheme(root: HTMLElement, pref: ThemePref) {
+    for (const input of root.querySelectorAll<HTMLInputElement>(
+      "input[name=reading-theme]"
+    )) {
+      input.checked = input.value === pref;
+    }
+  }
+
+  /** 이 화면의 다른 언어판 주소(<link rel="alternate" hreflang>)가 있으면 그 언어를 켠다 */
+  function reflectLanguages(root: HTMLElement) {
+    const current = document.documentElement.lang.split("-")[0];
+    let missing = false;
+    for (const input of root.querySelectorAll<HTMLInputElement>(
+      "input[name=reading-lang]"
+    )) {
+      const href = document
+        .querySelector<HTMLLinkElement>(
+          `link[rel="alternate"][hreflang="${input.value}"]`
+        )
+        ?.getAttribute("href");
+      input.checked = input.value === current;
+      input.disabled = input.value !== current && !href;
+      if (href) input.dataset.href = href;
+      if (input.disabled) missing = true;
+    }
+    const note = root.querySelector<HTMLElement>("[data-lang-note]");
+    if (note) note.hidden = !missing;
+  }
 
   const sizeName: Record<string, string> = {};
 
@@ -290,7 +382,7 @@ const sizes = [
     const sizeEl = chip?.querySelector("[data-chip-size-name]");
     if (sizeEl) sizeEl.textContent = sizeName[p.size];
     for (const input of root.querySelectorAll<HTMLInputElement>(
-      "input[type=radio]"
+      "input[name=reading-reader], input[name=reading-size]"
     )) {
       input.checked =
         input.name === "reading-reader"
@@ -329,9 +421,18 @@ const sizes = [
       ?.addEventListener("click", () => {
         savePref(DEFAULT_PREF);
         reflect(root, DEFAULT_PREF);
+        setThemePref("system");
       });
     panel.addEventListener("change", e => {
       const input = e.target as HTMLInputElement;
+      if (input.name === "reading-theme") {
+        setThemePref(input.value as ThemePref);
+        return;
+      }
+      if (input.name === "reading-lang") {
+        if (input.dataset.href) window.location.assign(input.dataset.href);
+        return;
+      }
       const p = { ...getPref() };
       if (input.name === "reading-reader")
         p.reader = input.value as ReadingPref["reader"];
@@ -349,6 +450,8 @@ const sizes = [
     closeCurrent = close;
     current = root;
     reflect(root, getPref());
+    reflectTheme(root, getThemePref());
+    reflectLanguages(root);
   }
 
   // 문서 단위 이벤트는 한 번만 단다. 화면이 바뀌면 current가 새 헤더를 가리킨다.
@@ -356,6 +459,14 @@ const sizes = [
   let closeCurrent: (returnFocus?: boolean) => void = () => {};
   document.addEventListener("click", e => {
     if (current && !current.contains(e.target as Node)) closeCurrent(false);
+  });
+  // 헤더의 테마 버튼으로 바꿔도 창의 '테마'가 따라간다
+  document.addEventListener("theme-change", e => {
+    if (current)
+      reflectTheme(
+        current,
+        (e as CustomEvent<{ pref: ThemePref }>).detail.pref
+      );
   });
   // 다른 곳(첫 방문 띠 등)에서 설정을 바꾸면 칩도 따라간다
   document.addEventListener("reading-change", e => {
