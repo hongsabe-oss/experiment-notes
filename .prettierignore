@@ -15,3 +15,9 @@
 
 # Ignore MDX files
 *.mdx
+# Keystatic(/keystatic, B-20)이 저장하는 글 원문. Keystatic은 frontmatter 뒤 빈 줄을 넣지 않아
+# Prettier 형식과 다르다. 글 내용 검사는 npm run validate:content가 맡는다(docs/keystatic.md).
+/src/content/notes/*/ko.md
+/src/content/lab/*/ko.md
+/src/content/scrap/*/ko.md
+/src/content/digest/*/ko.md
