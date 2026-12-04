@@ -31,3 +31,8 @@ public/pagefind
 
 # docker compose
 compose.override.yaml
+
+# 로컬 비밀값 (Cloudflare Workers). 예시는 .dev.vars.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

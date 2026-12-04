@@ -1,0 +1,9 @@
+// Cloudflare Workers 설정 초안 (ADR-010). `npx astro add cloudflare` 후 생성되는 파일과 합친다.
+{
+  "name": "silheom-note",            // 사이트 이름 정해지면 변경 (ADR-009)
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+  // P2: "kv_namespaces": [{ "binding": "INGEST_KV", "id": "<생성 후 입력>" }]
+}

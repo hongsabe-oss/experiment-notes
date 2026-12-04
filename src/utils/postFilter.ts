@@ -1,4 +1,4 @@
-import type { CollectionEntry } from "astro:content";
+import type { Post } from "@/utils/posts";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -20,7 +20,7 @@ dayjs.extend(timezone);
  * `pubDatetime` day, not at a time of day. `Datetime.astro` uses the same
  * timezone, so the byline shows that day unless a later `modDatetime` is set.
  */
-export function postFilter({ data }: CollectionEntry<"posts">) {
+export function postFilter({ data }: Post) {
   if (data.draft) return false;
   if (import.meta.env.DEV) return true;
 

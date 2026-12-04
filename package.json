@@ -8,13 +8,15 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build && pagefind --site dist && node copy-pagefind.mjs",
-    "validate": "npm run build",
+    "validate:content": "tsx scripts/validate-content.ts",
+    "validate": "npm run validate:content && npm run build",
     "preview": "astro preview",
     "sync": "astro sync",
     "astro": "astro",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "lint:api": "redocly lint api/openapi.ingest.yaml"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.9",
@@ -36,6 +38,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@pagefind/default-ui": "^1.6.0",
+    "@redocly/cli": "^2",
     "@shikijs/transformers": "^4.6.0",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lodash.kebabcase": "^4.1.9",
@@ -46,6 +49,9 @@
     "prettier": "3.10.1",
     "prettier-plugin-astro": "0.14.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "typescript": "^6.0.3"
+    "tsx": "^4",
+    "typescript": "^6.0.3",
+    "yaml": "^2",
+    "zod": "^4"
   }
 }

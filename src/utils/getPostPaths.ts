@@ -1,31 +1,10 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { BLOG_PATH } from "@/content.config";
-import { slugifyStr } from "./slugify";
 import config from "@/config";
 
-function getPostPathSegments(filePath: string | undefined): string[] {
-  return (
-    filePath
-      ?.replace(BLOG_PATH, "")
-      .split("/")
-      .filter(path => path !== "")
-      .filter(path => !path.startsWith("_"))
-      .slice(0, -1)
-      .map(segment => slugifyStr(segment)) ?? []
-  );
-}
-
-function getIdSlug(id: string): string {
-  const postId = id.split("/");
-  return postId.length > 0 ? String(postId[postId.length - 1]) : id;
-}
-
-function getPostSlugPath(id: string, filePath: string | undefined): string {
-  const pathSegments = getPostPathSegments(filePath);
-  const slug = getIdSlug(id);
-  return pathSegments.length > 0
-    ? [...pathSegments, slug].join("/")
-    : String(slug);
+// B-02: 키트 컬렉션의 글 id는 이미 슬러그다(src/utils/posts.ts).
+// 하위 폴더를 주소에 넣던 AstroPaper 규칙은 쓰지 않는다. 주소 체계는 B-08에서 routes.ts로 옮긴다.
+function getPostSlugPath(id: string, _filePath: string | undefined): string {
+  return id;
 }
 
 /**

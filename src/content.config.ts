@@ -1,42 +1,53 @@
+/**
+ * Astro content collections 연결부. 스키마 본문은 ./content/schema.ts.
+ * 원문·파생본을 한 폴더에 두고 파일 이름(ko.md, ko.kids.md, en.md)으로 구분한다.
+ */
 import { defineCollection } from "astro:content";
-import { z } from "astro/zod";
 import { glob } from "astro/loaders";
-import config from "@/config";
+import {
+  noteSchema,
+  labSchema,
+  scrapSchema,
+  digestSchema,
+  agentSchema,
+  derivedSchema,
+  pageSchema,
+} from "./content/schema";
 
-export const BLOG_PATH = "src/content/posts";
+const originals = (dir: string) =>
+  glob({ base: `./src/content/${dir}`, pattern: "*/ko.md" });
+const derived = (dir: string) =>
+  glob({
+    base: `./src/content/${dir}`,
+    pattern: ["*/ko.*.md", "*/en.md", "*/en.*.md"],
+  });
 
-const posts = defineCollection({
-  loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: `./${BLOG_PATH}` }),
-  schema: ({ image }) =>
-    z.object({
-      author: z.string().default(config.site.author),
-      pubDatetime: z.date(),
-      modDatetime: z.date().optional().nullable(),
-      title: z.string(),
-      featured: z.boolean().optional(),
-      draft: z.boolean().optional(),
-      tags: z.array(z.string()).default(["others"]),
-      ogImage: image().or(z.string()).optional(),
-      description: z.string(),
-      canonicalURL: z.string().optional(),
-      hideEditPost: z.boolean().optional(),
-      hideToc: z.boolean().optional(),
-      // An empty value means "not set", so the site timezone applies.
-      timezone: z
-        .string()
-        .optional()
-        .transform(tz => tz || undefined),
-    }),
-});
-
-const pages = defineCollection({
-  loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: "./src/content/pages" }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string().optional(),
-    ogImage: z.string().optional(),
-    canonicalURL: z.string().optional(),
+export const collections = {
+  notes: defineCollection({ loader: originals("notes"), schema: noteSchema }),
+  notesDerived: defineCollection({
+    loader: derived("notes"),
+    schema: derivedSchema,
   }),
-});
-
-export const collections = { posts, pages };
+  lab: defineCollection({ loader: originals("lab"), schema: labSchema }),
+  labDerived: defineCollection({
+    loader: derived("lab"),
+    schema: derivedSchema,
+  }),
+  scrap: defineCollection({
+    loader: glob({ base: "./src/content/scrap", pattern: "*.md" }),
+    schema: scrapSchema,
+  }),
+  digest: defineCollection({
+    loader: glob({ base: "./src/content/digest", pattern: "*.md" }),
+    schema: digestSchema,
+  }),
+  agent: defineCollection({
+    loader: glob({ base: "./src/content/agent", pattern: "**/*.md" }),
+    schema: agentSchema,
+  }),
+  /** 고정 페이지(소개·처음 오셨나요·라이선스 등). 키트 밖에서 AstroPaper가 쓰던 컬렉션 */
+  pages: defineCollection({
+    loader: glob({ base: "./src/content/pages", pattern: "**/[^_]*.md" }),
+    schema: pageSchema,
+  }),
+};

@@ -1,23 +1,28 @@
 # 실험노트 (임시 이름)
 
-개인 지식 공유 사이트. [AstroPaper](https://github.com/satnaing/astro-paper) v7.2.1을 포크해 만든다.
-사이트 이름·주소·언어·시간대는 `astro-paper.config.ts` 한 곳에서 고친다(지금은 임시값: `실험노트`, `https://example.dev`).
+개인 AI·IT 지식 사이트. [AstroPaper](https://github.com/satnaing/astro-paper) v7.2.1을 포크하고, 설계 키트(스키마·주소·분류·문서)를 얹었다.
+사이트 이름·도메인·언어·시간대는 `site.config.ts` 한 곳에서 고친다(지금은 임시값: `실험노트`, `example.dev`).
+
+- 에이전트용 규칙: `AGENTS.md` (Claude Code는 `CLAUDE.md`가 이를 불러옴)
+- 시작 순서·병렬 작업: `docs/kickoff.md`
+- 결정 기록: `docs/adr.md` · 호스팅: `docs/hosting.md` · 보안: `docs/security/threat-model.md` · 글쓰기: `docs/writing-guide.md`
+- 콘텐츠 스키마: `src/content/schema.ts`, `src/content.config.ts` · 주소: `src/data/routes.ts` · 분류: `src/data/taxonomy.ts`
+- 수신 API·MCP: `api/` · AI 프롬프트: `prompts/` · 보류 중인 AI 워크플로: `docs/workflows-pending/`
 
 ## 명령
 
-| 명령               | 하는 일                                                                                     |
-| :----------------- | :------------------------------------------------------------------------------------------ |
-| `npm install`      | 의존성 설치                                                                                 |
-| `npm run dev`      | 개발 서버 (`localhost:4321`)                                                                |
-| `npm run build`    | `astro check` → `astro build` → Pagefind 색인                                               |
-| `npm run validate` | 배포 전 검증. 지금은 `npm run build`와 같다(`astro check`로 타입·콘텐츠 스키마 검사 + 빌드) |
-
-> `validate`는 나중에 설계 키트의 스키마 검사가 들어갈 자리다. 검사 스크립트가 생기면 `"validate": "<스키마 검사> && npm run build"` 형태로 앞에 붙인다.
+| 명령               | 하는 일                                          |
+| :----------------- | :----------------------------------------------- |
+| `npm install`      | 의존성 설치                                      |
+| `npm run dev`      | 개발 서버 (`localhost:4321`)                     |
+| `npm run validate` | 콘텐츠 스키마 검사(`validate:content`) → `build` |
+| `npm run build`    | `astro check` → `astro build` → Pagefind 색인    |
+| `npm run lint:api` | OpenAPI 명세 검사                                |
 
 ## 라이선스
 
 - **코드**: MIT License. AstroPaper 원 저작권 표시(Copyright (c) 2023 Sat Naing)를 유지한다. → [LICENSE](LICENSE)
-- **글**: `src/content/` 아래의 글과 페이지(예: `src/content/posts/`, `src/content/pages/`)는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)으로 공개한다. 단, 지금 들어 있는 AstroPaper 샘플 글은 원 저작자의 것이며 이후 교체된다(B-07).
+- **글**: `src/content/` 아래의 글과 페이지(예: `src/content/notes/`, `src/content/pages/`)는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)으로 공개한다. 인용·출처 자료의 권리는 원저작자에게 있다.
 
 ---
 

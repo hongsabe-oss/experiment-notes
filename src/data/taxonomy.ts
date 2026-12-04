@@ -1,0 +1,92 @@
+/**
+ * 분류 사전 — FR-CAT-01, FR-CAT-05.
+ * 카테고리는 고정 목록. 슬러그는 URL에 쓰이므로 바꾸면 redirects에 옛 슬러그를 남긴다.
+ */
+export const CATEGORIES = {
+  ai: {
+    ko: "AI",
+    en: "AI",
+    desc: "모델, 에이전트, AI 서비스와 정책",
+    color: "#D9CFFF",
+  },
+  dev: {
+    ko: "개발",
+    en: "Dev",
+    desc: "언어·프레임워크, 개발 도구, 오픈소스",
+    color: "#CFF3E4",
+  },
+  security: {
+    ko: "보안",
+    en: "Security",
+    desc: "취약점, 침해 사고, 보안 패치·정책",
+    color: "#FFD9C7",
+  },
+  infra: {
+    ko: "인프라·클라우드",
+    en: "Infra",
+    desc: "클라우드, 서버, 네트워크, 장애",
+    color: "#DDE9F8",
+  },
+  data: {
+    ko: "데이터",
+    en: "Data",
+    desc: "데이터베이스, 분석, 데이터 엔지니어링",
+    color: "#FFF1B8",
+  },
+  tools: {
+    ko: "도구·생산성",
+    en: "Tools",
+    desc: "앱·서비스, 업무 자동화",
+    color: "#FFE4EA",
+  },
+  it: {
+    ko: "IT 일반",
+    en: "IT",
+    desc: "업계 동향과 그 밖의 IT 소식",
+    color: "#EDEAE2",
+  },
+} as const;
+
+export type Category = keyof typeof CATEGORIES;
+export const CATEGORY_SLUGS = Object.keys(CATEGORIES) as [
+  Category,
+  ...Category[],
+];
+
+/** 슬러그를 바꾼 이력. 빌드가 301 리다이렉트로 만든다. */
+export const CATEGORY_REDIRECTS: Record<string, Category> = {};
+
+/**
+ * 태그 동의어. 왼쪽 값은 저장 전에 오른쪽 정규형으로 바뀐다.
+ * 태그 규칙: 소문자 영문(하이픈) 또는 한글 명사, 2~24자.
+ */
+export const TAG_SYNONYMS: Record<string, string> = {
+  LLM: "llm",
+  대형언어모델: "llm",
+  "large-language-model": "llm",
+  RAG: "rag",
+  MCP: "mcp",
+  에이전트: "agent",
+  "ai-agent": "agent",
+};
+
+export const TYPES = {
+  note: { ko: "노트", path: "notes" },
+  lab: { ko: "실험", path: "lab" },
+  scrap: { ko: "스크랩", path: "scrap" },
+  digest: { ko: "다이제스트", path: "digest" },
+  agent: { ko: "에이전트 요약", path: "scrap/agent" },
+} as const;
+export type ContentType = keyof typeof TYPES;
+
+export const STAGES = {
+  seedling: { ko: "묘목", hint: "아직 다듬는 중인 글" },
+  growing: { ko: "성장 중", hint: "쓸 만하지만 계속 고치는 글" },
+  evergreen: { ko: "성숙", hint: "충분히 다듬어진 글" },
+} as const;
+export type Stage = keyof typeof STAGES;
+
+export function normalizeTag(raw: string): string {
+  const t = raw.trim();
+  return TAG_SYNONYMS[t] ?? TAG_SYNONYMS[t.toLowerCase()] ?? t.toLowerCase();
+}
