@@ -8,6 +8,8 @@ import { getPosts } from "@/utils/posts";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { CATEGORIES, CATEGORY_SLUGS, type Category } from "@/data/taxonomy";
+import { rssExtras } from "@/utils/feeds";
+import { routes } from "@/data/routes";
 import config from "@/config";
 
 export function getStaticPaths() {
@@ -34,6 +36,6 @@ export const GET: APIRoute = async ({ params }) => {
       pubDate: new Date(post.data.modDatetime ?? post.data.pubDatetime),
       categories: [cat.ko, ...post.data.tags],
     })),
-    customData: `<language>ko</language>`,
+    ...rssExtras(routes.categoryRss(category)),
   });
 };

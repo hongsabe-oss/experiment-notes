@@ -4,7 +4,7 @@
 
 | 작업 | 하는 일 | 실패하면 |
 |---|---|---|
-| `코드 규칙·콘텐츠 스키마·빌드` (check) | lint · format:check · lint:api · `npm run validate`(TC-A 스키마 + 토큰 밖 색 값 검사 `lint:colors` + TC-B astro check·빌드) | PR을 막는다 |
+| `코드 규칙·콘텐츠 스키마·빌드` (check) | lint · format:check · lint:api · `npm run validate`(TC-A 스키마 + 토큰 밖 색 값 검사 `lint:colors` + TC-B astro check·빌드 + RSS·사이트맵·llms.txt·.md 검사 `check:feeds`) | PR을 막는다 |
 | `접근성·성능 (참고용, 막지 않음)` (quality) | pa11y-ci(TC-C, `.pa11yci.json`) · Lighthouse CI(TC-D, `lighthouserc.json`) | 막지 않는다. 결과는 실행 요약과 `quality-reports` 묶음에 남는다 |
 
 - 접근성·성능을 실패로 막는 일은 B-25(접근성)·B-26(성능)에서 켠다. 그때 `continue-on-error`를 빼고 Lighthouse 기준을 `warn`에서 `error`로 바꾼다.

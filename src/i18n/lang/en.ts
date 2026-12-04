@@ -49,6 +49,7 @@ export default {
     license: "CC BY 4.0",
     revisionNote: "{{date}} edit: {{note}}",
     history: "View {{n}} revisions",
+    markdown: "Markdown source (.md)",
   },
   pagination: {
     prev: "Prev",
