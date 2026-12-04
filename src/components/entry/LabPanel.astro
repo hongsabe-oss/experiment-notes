@@ -1,0 +1,180 @@
+---
+/**
+ * 실험 글 머리(B-11) — 화면 설계 "P1-5 실험 글".
+ * 진행도 막대 · 가설 · 환경 · 재현하기 타일, 실패한 실험은 실패 안내를 숨기지 않고 보여 준다(FR-LAB-01~03).
+ * 진행 기록·중간 결과·결론은 본문 마크다운에 쓴다(docs/templates/lab.md).
+ */
+import type { Lab } from "@/content/schema";
+import { LAB_STATUSES } from "@/data/taxonomy";
+
+type Props = { lab: Lab };
+const { lab } = Astro.props;
+const status = LAB_STATUSES[lab.status];
+// 완료는 100%, 계획은 0%. 진행 중·실패는 frontmatter의 progress(없으면 막대를 그리지 않는다)
+const progress =
+  lab.status === "done"
+    ? 100
+    : lab.status === "planned"
+      ? (lab.progress ?? 0)
+      : lab.progress;
+const label = `진행도 ${progress}%`;
+---
+
+<div class="lab-panel" data-status={lab.status}>
+  {
+    progress !== undefined && (
+      <div class="lab-progress">
+        <div
+          class="lab-bar"
+          role="progressbar"
+          aria-label="실험 진행도"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow={progress}
+          aria-valuetext={`${status.ko} · ${label}`}
+        >
+          <span style={`width: ${progress}%`} />
+        </div>
+        <span class="lab-progress-text">{progress}%</span>
+      </div>
+    )
+  }
+
+  {
+    lab.status === "failed" && (
+      <div class="lab-failed" role="note">
+        <p>
+          <b>실패한 실험이에요.</b> 기대한 결과가 나오지 않았어요. 무엇이 안
+          됐는지 아래 기록에 그대로 남겨 둬요.
+        </p>
+        <p class="lab-pen" aria-hidden="true">
+          실패도 지우지 않고 남겨 둠!
+        </p>
+      </div>
+    )
+  }
+
+  <div class="lab-tiles">
+    <section class="lab-tile" style="--card-bg: var(--tile-lavender)">
+      <h2>가설</h2>
+      <p>{lab.hypothesis}</p>
+    </section>
+    {
+      lab.env.length > 0 && (
+        <section class="lab-tile" style="--card-bg: var(--tile-sky)">
+          <h2>환경</h2>
+          <ul class="lab-env">
+            {lab.env.map(e => (
+              <li>{e}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    {
+      lab.repo && (
+        <section class="lab-tile" style="--card-bg: var(--tile-rose)">
+          <h2>재현하기</h2>
+          <p>
+            <a href={lab.repo} rel="noopener">
+              코드·데이터 저장소
+            </a>
+          </p>
+        </section>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .lab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-block-start: var(--space-4);
+  }
+  .lab-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 32rem;
+  }
+  .lab-bar {
+    flex: 1;
+    height: 14px;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .lab-bar span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+  }
+  /* 실패: 막대를 빨간 펜 색으로 바꾸고 글자로도 알린다 */
+  [data-status="failed"] .lab-bar span {
+    background: var(--red-pen-deep);
+  }
+  .lab-progress-text {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 700;
+  }
+  .lab-failed {
+    padding: var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--tile-peach);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  /* 기울인 손글씨가 윗줄을 덮지 않게 글자 폭만큼만 차지한다 */
+  .lab-pen {
+    display: inline-block;
+    margin-block-start: var(--space-2);
+    color: var(--red-pen-deep);
+    font-family: var(--font-pen);
+    font-size: var(--fs-pen-note);
+    line-height: var(--lh-pen-note);
+    transform: rotate(-2deg);
+    transform-origin: left;
+  }
+  /* 글자 크게·쉽게: 손글씨 메모를 끈다(R4) */
+  :global([data-reading="easy"]) .lab-pen {
+    display: none;
+  }
+  .lab-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-4);
+  }
+  .lab-tile {
+    padding: var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--card-bg);
+  }
+  .lab-tile h2 {
+    margin-block-end: var(--space-1);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 800;
+  }
+  .lab-tile p,
+  .lab-env {
+    margin: 0;
+    font-size: var(--fs-meta);
+    line-height: 1.6;
+  }
+  .lab-env {
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-google-sans-code, monospace);
+  }
+  .lab-tile a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+</style>
