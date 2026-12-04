@@ -1,10 +1,16 @@
 {
   "defaults": {
     "standard": "WCAG2AA",
-    "runners": ["axe", "htmlcs"],
+    "runners": [
+      "axe",
+      "htmlcs"
+    ],
     "timeout": 60000,
     "chromeLaunchConfig": {
-      "args": ["--no-sandbox", "--disable-dev-shm-usage"]
+      "args": [
+        "--no-sandbox",
+        "--disable-dev-shm-usage"
+      ]
     }
   },
   "urls": [
@@ -12,6 +18,7 @@
     "http://localhost:4321/about/",
     "http://localhost:4321/posts/",
     "http://localhost:4321/notes/agent-division/",
+    "http://localhost:4321/lab/prompt-cache-cost/",
     "http://localhost:4321/search/"
   ]
 }

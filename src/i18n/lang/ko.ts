@@ -23,6 +23,26 @@ export default {
     previousPost: "이전 글",
     nextPost: "다음 글",
   },
+  entry: {
+    breadcrumb: "현재 위치",
+    published: "작성",
+    updated: "수정",
+    minutes: "{{n}}분",
+    stageLabel: "성장 단계",
+    aiLabel: "AI 표시",
+    aiAssisted: "작성자가 쓴 글을 AI가 다듬었어요. 마지막 검토: 작성자.",
+    aiGenerated: "AI가 초안을 쓰고 작성자가 검토했어요.",
+    aiDerived:
+      "이 판은 원문을 바탕으로 AI가 만들고 작성자가 {{date}}에 확인했어요.",
+    otherVersions: "이 글의 다른 판",
+    staleNotice:
+      "원문이 이 판보다 더 최신이에요. 바뀐 내용은 기본판에서 확인해 주세요.",
+    toc: "목차",
+    related: "이어 읽기",
+    tags: "태그",
+    license: "CC BY 4.0",
+    revisionNote: "{{date}} 고침: {{note}}",
+  },
   pagination: {
     prev: "이전",
     next: "다음",

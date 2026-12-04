@@ -93,11 +93,30 @@ export const TYPES = {
 } as const;
 export type ContentType = keyof typeof TYPES;
 
+/** 성장 단계. tile은 배지 바탕 타일 토큰(C5 홈 시안: 묘목 butter · 성장 중 mint · 성숙 sky). */
 export const STAGES = {
-  seedling: { ko: "묘목", hint: "아직 다듬는 중인 글" },
-  growing: { ko: "성장 중", hint: "쓸 만하지만 계속 고치는 글" },
-  evergreen: { ko: "성숙", hint: "충분히 다듬어진 글" },
-} as const;
+  seedling: {
+    ko: "묘목",
+    hint: "아직 다듬는 중인 글",
+    tile: "tile-butter",
+  },
+  growing: {
+    ko: "성장 중",
+    hint: "쓸 만하지만 계속 고치는 글",
+    tile: "tile-mint",
+  },
+  evergreen: {
+    ko: "성숙",
+    hint: "충분히 다듬어진 글",
+    tile: "tile-sky",
+  },
+} as const satisfies Record<
+  string,
+  { ko: string; hint: string; tile: TileToken }
+>;
+
+/** 성장 단계가 자라는 순서(설명 툴팁·처음 오셨나요에서 쓴다) */
+export const STAGE_ORDER = ["seedling", "growing", "evergreen"] as const;
 export type Stage = keyof typeof STAGES;
 
 export function normalizeTag(raw: string): string {

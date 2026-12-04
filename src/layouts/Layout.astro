@@ -13,6 +13,8 @@ type Props = {
   description?: string;
   ogImage?: string;
   canonicalURL?: string;
+  /** 넓은 종이(글 상세·홈 등 카드 배치 화면). 기본은 한 단 읽기 폭 */
+  wide?: boolean;
 };
 
 const { site } = config;
@@ -28,6 +30,7 @@ const {
       : Astro.url.pathname,
     Astro.site
   ).href,
+  wide = false,
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
@@ -125,7 +128,10 @@ const rssHref = getAssetPath("rss.xml");
     class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"
   >
     <!-- 종이 한 장: 글은 단색 종이 위에, 모눈은 바깥 여백에만 보인다(대비 검사가 모눈 위 글자를 판단하지 못함) -->
-    <div class="page-sheet flex flex-1 flex-col">
+    <div
+      class="page-sheet flex flex-1 flex-col"
+      data-wide={wide ? "" : undefined}
+    >
       <slot />
     </div>
     <script>

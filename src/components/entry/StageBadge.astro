@@ -1,0 +1,78 @@
+---
+/**
+ * 성장 단계 배지(B-09, FR-VIEW-03). 마우스를 올리거나 초점을 주면 설명 툴팁이 뜬다.
+ * 이름·설명·바탕 타일은 taxonomy.ts의 STAGES가 유일한 출처다.
+ */
+import { STAGES, STAGE_ORDER, type Stage } from "@/data/taxonomy";
+
+type Props = { stage: Stage; id: string };
+const { stage, id } = Astro.props;
+const info = STAGES[stage];
+const order = STAGE_ORDER.map(s => STAGES[s].ko).join(" → ");
+---
+
+<span class="stage-wrap">
+  <button
+    type="button"
+    class="badge stage-badge"
+    style={`--badge-bg: var(--${info.tile})`}
+    aria-describedby={id}
+  >
+    {info.ko}<svg
+      class="stage-i"
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      ><circle cx="8" cy="8" r="6.5"></circle><path d="M8 7.2v4M8 4.6v.1"
+      ></path></svg
+    >
+  </button>
+  <span role="tooltip" id={id} class="stage-tip">
+    <b>{info.ko}</b>: {info.hint}이에요. {order} 순서로 자라요.
+  </span>
+</span>
+
+<style>
+  .stage-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .stage-badge {
+    min-height: 0;
+    font: inherit;
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+    font-weight: 700;
+    cursor: help;
+  }
+  .stage-i {
+    margin-inline-start: var(--space-1);
+  }
+  .stage-tip {
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(100% + var(--space-2));
+    z-index: 5;
+    width: 15rem;
+    padding: var(--space-2) var(--space-4);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    font-weight: 400;
+    box-shadow: var(--shadow-hard);
+    visibility: hidden;
+    opacity: 0;
+  }
+  .stage-wrap:hover .stage-tip,
+  .stage-badge:focus-visible + .stage-tip {
+    visibility: visible;
+    opacity: 1;
+  }
+</style>

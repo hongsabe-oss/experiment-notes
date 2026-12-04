@@ -22,6 +22,25 @@ export interface UIStrings {
     previousPost: string;
     nextPost: string;
   };
+  /** 글 상세(B-09) */
+  entry: {
+    breadcrumb: string;
+    published: string;
+    updated: string;
+    minutes: string;
+    stageLabel: string;
+    aiLabel: string;
+    aiAssisted: string;
+    aiGenerated: string;
+    aiDerived: string;
+    otherVersions: string;
+    staleNotice: string;
+    toc: string;
+    related: string;
+    tags: string;
+    license: string;
+    revisionNote: string;
+  };
   pagination: {
     prev: string;
     next: string;
