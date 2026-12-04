@@ -58,6 +58,34 @@ for (const f of files) {
   const o = originals.get(d.derivedFrom.slug);
   if (o && isStale(o, d)) console.log(`! ${relative(ROOT, f).split(sep).join('/')}: 원문 v${o.version}보다 오래됨(v${d.derivedFrom.version}) → '원문이 더 최신' 안내`);
 }
+// 발행 시각·본문 이미지(B-22)
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const now = Date.now();
+for (const f of files) {
+  const rel = relative(ROOT, f).split(sep).join('/');
+  const text = readFileSync(f, 'utf8');
+  const fm = frontmatter(f);
+  // 시각을 적었으면 시간대도 적어야 한다(빌드 서버는 UTC라 9시간 어긋난다)
+  const pub = typeof fm.publishedAt === 'string' ? fm.publishedAt.trim() : null;
+  if (pub && /\d{2}:\d{2}/.test(pub) && !/(Z|[+-]\d{2}:?\d{2})$/.test(pub)) {
+    fail++; console.log(`✗ ${rel}: publishedAt에 시간대가 없음(${pub}) → 예: ${pub.slice(0, 16)}:00+09:00`);
+  }
+  if (pub && !fm.draft && /\d{2}:\d{2}/.test(pub) && new Date(pub).getTime() > now) {
+    console.log(`⏰ ${rel}: 예약 글 — ${pub}부터 공개(그 뒤 첫 빌드)`);
+  }
+  // 본문 이미지: 대체 텍스트 필수, 파일이 있어야 함, 5MB 넘으면 경고(FR-ADM-04)
+  const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---/, '');
+  for (const m of body.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?[^)]*\)/g)) {
+    const [, alt, src] = m;
+    if (!alt.trim()) { fail++; console.log(`✗ ${rel}: 이미지 대체 텍스트 없음(${src})`); }
+    if (/^(https?:)?\/\//.test(src) || src.startsWith('/')) continue;
+    const imgPath = join(dirname(f), decodeURI(src));
+    let size: number;
+    try { size = statSync(imgPath).size; } catch { fail++; console.log(`✗ ${rel}: 이미지 파일 없음(${src})`); continue; }
+    if (size > MAX_IMAGE_BYTES) console.log(`! ${rel}: 이미지가 5MB를 넘음(${src}, ${(size / 1024 / 1024).toFixed(1)}MB) → 줄여서 올리기 권장`);
+  }
+}
+
 // 일부러 틀린 예: 스키마가 막아야 한다
 const bad = agentSchema.safeParse({ type: 'agent', kind: 'post', title: 'x', summary: '짧음', category: 'gaming', sources: [], source: 'agent', agentId: 'Hermes', runId: 'r', idempotencyKey: 'k', collectedAt: 'x', publishedAt: '2026-01-01', promoted: true });
 console.log(bad.success ? '✗ 잘못된 에이전트 글이 통과함' : `✓ 잘못된 에이전트 글 거부(${bad.error.issues.length}건)`);
