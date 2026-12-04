@@ -10,6 +10,7 @@ import PostLayout from "@/layouts/PostLayout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import StageBadge from "@/components/entry/StageBadge.astro";
+import LabPanel from "@/components/entry/LabPanel.astro";
 import {
   getCanonicalUrl,
   getEntryParam,
@@ -25,7 +26,7 @@ import {
 } from "@/utils/entry";
 import { slugifyStr } from "@/utils/slugify";
 import { routes } from "@/data/routes";
-import { CATEGORIES, TYPES } from "@/data/taxonomy";
+import { CATEGORIES, LAB_STATUSES, STAGES, TYPES } from "@/data/taxonomy";
 import { SITE } from "@/site.config";
 import { tplStr, useTranslations } from "@/i18n";
 import { getRelativeLocaleUrl } from "astro:i18n";
@@ -115,8 +116,27 @@ const tagHref = (tag: string) =>
     <div class="entry-grid">
       <article class="card card-hero entry-card" data-pagefind-body>
         <div class="entry-meta">
-          <span class="badge">{TYPES[post.data.type].ko}</span>
-          {stage && <StageBadge stage={stage} id="stage-tip" />}
+          {
+            src.type === "lab" ? (
+              <>
+                <span class="badge">
+                  {TYPES.lab.ko} · {src.expId}
+                </span>
+                <span
+                  class="badge"
+                  style={`--badge-bg: var(--${LAB_STATUSES[src.status].tile})`}
+                  title={LAB_STATUSES[src.status].hint}
+                >
+                  {LAB_STATUSES[src.status].ko}
+                </span>
+              </>
+            ) : (
+              <>
+                <span class="badge">{TYPES[post.data.type].ko}</span>
+                {stage && <StageBadge stage={stage} id="stage-tip" />}
+              </>
+            )
+          }
           <span class="entry-dates">
             <time datetime={pubDatetime.toISOString()}>
               {`${fullDate(pubDatetime)} ${t.entry.published}`}
@@ -132,12 +152,15 @@ const tagHref = (tag: string) =>
               )
             }
             {" · "}{tplStr(t.entry.minutes, { n: minutes })}
+            {src.type === "lab" && ` · ${STAGES[src.stage].ko}`}
           </span>
         </div>
 
         <h1 class="entry-title" data-entry-title data-original-title={title}>
           {title}
         </h1>
+
+        {src.type === "lab" && <LabPanel lab={src} />}
 
         {
           aiText && (

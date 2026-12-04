@@ -115,6 +115,25 @@ export const STAGES = {
   { ko: string; hint: string; tile: TileToken }
 >;
 
+/**
+ * 실험 진행 상태(FR-LAB-02). 실패도 숨기지 않고 배지로 보여 준다.
+ * tile은 배지 바탕 타일 토큰. 색만으로 구분하지 않고 늘 이름과 함께 쓴다.
+ */
+export const LAB_STATUSES = {
+  planned: { ko: "계획", hint: "아직 시작하지 않았어요", tile: "tile-sky" },
+  running: { ko: "진행 중", hint: "지금 돌리고 있어요", tile: "tile-butter" },
+  done: { ko: "완료", hint: "끝까지 해 봤어요", tile: "tile-mint" },
+  failed: {
+    ko: "실패",
+    hint: "기대한 결과가 안 나왔어요",
+    tile: "tile-peach",
+  },
+} as const satisfies Record<
+  string,
+  { ko: string; hint: string; tile: TileToken }
+>;
+export type LabStatus = keyof typeof LAB_STATUSES;
+
 /** 성장 단계가 자라는 순서(설명 툴팁·처음 오셨나요에서 쓴다) */
 export const STAGE_ORDER = ["seedling", "growing", "evergreen"] as const;
 export type Stage = keyof typeof STAGES;
