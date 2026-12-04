@@ -63,6 +63,8 @@ export const routes = {
   about: () => `/about`,
   privacy: () => `/privacy`,
   licenses: () => `/licenses`,
+  /** 댓글 원칙·삭제 요청(B-24) */
+  community: () => `/community`,
   takedown: () => `/contact#takedown`,
   llms: () => `/llms.txt`,
   admin: () => `/keystatic`, // /admin 은 /keystatic 으로 301 (ADR-010)
