@@ -79,6 +79,10 @@ export default {
     useMine: "내 설정({{mine}})으로 보기",
     keepThis: "이대로 읽기",
   },
+  band: {
+    title: "어떻게 읽고 싶으세요?",
+    desc: "한 번만 물어볼게요. 나중에 위쪽 '읽기 설정'에서 언제든 바꿀 수 있어요.",
+  },
   footer: {
     copyright: "저작권",
     allRightsReserved: "글은 CC BY 4.0으로 공개합니다.",

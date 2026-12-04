@@ -79,6 +79,11 @@ export interface UIStrings {
     useMine: string;
     keepThis: string;
   };
+  /** 첫 방문 하단 띠(B-13) */
+  band: {
+    title: string;
+    desc: string;
+  };
   footer: {
     copyright: string;
     allRightsReserved: string;

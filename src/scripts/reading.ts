@@ -10,6 +10,8 @@
  * 저장 키·규칙을 바꾸면 그 스크립트도 같이 고친다.
  */
 export const READING_KEY = "reading";
+/** 첫 방문 하단 띠(B-13)를 닫았거나 골랐다는 표시 */
+export const BAND_KEY = "reading-band";
 
 export const READERS = ["original", "beginner", "seniors", "kids"] as const;
 export const SIZES = ["small", "normal", "large"] as const;
@@ -67,4 +69,14 @@ export function savePref(p: ReadingPref) {
   }
   applyPref(p);
   document.dispatchEvent(new CustomEvent("reading-change", { detail: p }));
+}
+
+/** 첫 방문 띠를 다시 보이지 않게 한다(고르거나 닫으면) */
+export function markBandDone() {
+  try {
+    localStorage.setItem(BAND_KEY, "done");
+  } catch {
+    // 저장이 막혀도 이번 화면에서는 닫는다
+  }
+  document.documentElement.removeAttribute("data-first-visit");
 }
