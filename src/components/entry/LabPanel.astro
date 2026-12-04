@@ -4,6 +4,8 @@
  * 진행도 막대 · 가설 · 환경 · 재현하기 타일, 실패한 실험은 실패 안내를 숨기지 않고 보여 준다(FR-LAB-01~03).
  * 진행 기록·중간 결과·결론은 본문 마크다운에 쓴다(docs/templates/lab.md).
  */
+// 손글씨 글꼴은 쓰는 화면에서만 불러온다(ADR-019)
+import "@/styles/fonts/nanum-pen.css";
 import type { Lab } from "@/content/schema";
 import { LAB_STATUSES } from "@/data/taxonomy";
 

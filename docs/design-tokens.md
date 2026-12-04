@@ -18,9 +18,12 @@
 - 파스텔 타일 위 빨간 펜 글자는 `red-pen-deep`(대비 4.5:1 이상).
 
 ## 글꼴
-- 본문: Pretendard 1.3.9, KS X 1001 서브셋(한글 2,350자) woff2, 굵기 400·500·700·800. `src/assets/fonts/pretendard/`, OFL(`LICENSE.txt`).
-  Astro Fonts(`astro.config.ts`)가 내려주고 400만 미리 받는다. 서브셋에 없는 글자는 시스템 글꼴로 보인다.
-- 손글씨: Nanum Pen Script(Google Fonts). 메모 한 줄에만 쓴다.
+- 본문: Pretendard 1.3.9 동적 서브셋(unicode-range 조각 92개 × 굵기 400·700·800, ADR-019). 파일은 `public/fonts/pretendard/`, OFL(`LICENSE.txt`).
+  CSS는 `src/styles/fonts/pretendard.css`(자동 생성, 손으로 고치지 않음). 화면에 나온 글자가 든 조각만 받는다.
+  500·600은 400·700으로, 900은 800으로 보인다. 모든 화면이 쓰는 조각(라틴·자주 쓰는 한글) 400·800만 미리 받는다(`src/utils/fonts.ts`).
+- 손글씨: Nanum Pen Script(OFL, `public/fonts/nanum-pen/`). 메모 한 줄에만 쓴다. `--font-pen`을 쓰는 컴포넌트만
+  `@/styles/fonts/nanum-pen.css`를 불러온다. 새 컴포넌트에서 `--font-pen`을 쓰면 이 줄도 같이 넣는다.
+- 글꼴 조각을 다시 만들 때: `scripts/build-fonts.mjs` 맨 위 주석의 명령.
 - 코드: Google Sans Code.
 - OG 이미지: satori가 woff2를 못 읽어 `og/` 폴더의 woff 서브셋(400·800)을 쓴다.
 
