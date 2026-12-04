@@ -42,11 +42,10 @@ const rssHref = getAssetPath("rss.xml");
     <link rel="canonical" href={canonicalURL} />
     <meta name="generator" content={Astro.generator} />
 
-    <!-- Font -->
-    <Font
-      cssVariable="--font-google-sans-code"
-      preload={[{ subset: "latin", weight: 400, style: "normal" }]}
-    />
+    <!-- Font: 본문 Pretendard(서브셋)만 미리 받는다 -->
+    <Font cssVariable="--font-pretendard" preload={[{ weight: 400 }]} />
+    <Font cssVariable="--font-nanum-pen" />
+    <Font cssVariable="--font-google-sans-code" />
 
     <!-- Primary meta -->
     <title>{title}</title>
@@ -119,7 +118,10 @@ const rssHref = getAssetPath("rss.xml");
   <body
     class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"
   >
-    <slot />
+    <!-- 종이 한 장: 글은 단색 종이 위에, 모눈은 바깥 여백에만 보인다(대비 검사가 모눈 위 글자를 판단하지 못함) -->
+    <div class="page-sheet flex flex-1 flex-col">
+      <slot />
+    </div>
     <script>
       import "@/scripts/theme";
     </script>

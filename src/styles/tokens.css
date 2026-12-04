@@ -26,9 +26,35 @@
   --radius-pill: 999px;
   --stroke: 1.6px;
   --shadow-hard: 5px 5px 0 0 var(--ink);
+  /* 글꼴 파일은 Astro Fonts가 내려준다(astro.config.ts). --font-pretendard 등은 그 글꼴의 실제 이름 */
   --font-sans:
-    Pretendard, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
-  --font-pen: "Nanum Pen Script", Pretendard, cursive;
+    var(--font-pretendard, Pretendard), -apple-system, "Apple SD Gothic Neo",
+    system-ui, sans-serif;
+  --font-pen:
+    var(--font-nanum-pen, "Nanum Pen Script"),
+    var(--font-pretendard, Pretendard), cursive;
+  /* 글자 크기/줄 높이 (디자인 시스템 type groups) */
+  --fs-display: 44px;
+  --lh-display: 52px;
+  --fs-h1: 32px;
+  --lh-h1: 40px;
+  --fs-h2: 24px;
+  --lh-h2: 32px;
+  --fs-body: 17px;
+  --lh-body: 29px;
+  --fs-body-large: 20px;
+  --lh-body-large: 34px;
+  --fs-meta: 14px;
+  --lh-meta: 20px;
+  --fs-badge: 13px;
+  --lh-badge: 18px;
+  --fs-pen-note: 24px;
+  --lh-pen-note: 28px;
+  /* 초점 고리: ink 2px + 2px 간격 (디자인 시스템 README) */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  /* 모눈 배경 한 칸 (장식) */
+  --grid-size: 24px;
 }
 :root[data-theme="dark"] {
   --paper: #1b1a22;
@@ -50,4 +76,6 @@
 :root[data-reading="easy"] {
   --shadow-hard: none;
   --font-pen: var(--font-sans);
+  --fs-body: var(--fs-body-large);
+  --lh-body: var(--lh-body-large);
 }

@@ -9,14 +9,15 @@
     "dev": "astro dev",
     "build": "astro check && astro build && pagefind --site dist && node copy-pagefind.mjs",
     "validate:content": "tsx scripts/validate-content.ts",
-    "validate": "npm run validate:content && npm run build",
+    "validate": "npm run validate:content && npm run lint:colors && npm run build",
     "preview": "astro preview",
     "sync": "astro sync",
     "astro": "astro",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "lint": "eslint .",
-    "lint:api": "redocly lint api/openapi.ingest.yaml"
+    "lint:api": "redocly lint api/openapi.ingest.yaml",
+    "lint:colors": "node scripts/check-colors.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.9",

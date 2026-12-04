@@ -51,7 +51,7 @@
       @apply cursor-zoom-in;
 
       &:focus-visible {
-        @apply outline-2 outline-offset-2 outline-dashed;
+        @apply outline-2 outline-offset-2 outline-solid;
       }
     }
 
@@ -86,7 +86,7 @@
     }
 
     .table-wrapper {
-      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
+      @apply outline-ink my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
 
       table {
         @apply my-0;
@@ -110,11 +110,11 @@
     }
 
     summary {
-      @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dashed;
+      @apply focus-visible:outline-ink focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid;
     }
 
     pre {
-      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-dashed;
+      @apply focus-visible:outline-ink focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-solid;
     }
   }
 
@@ -131,13 +131,13 @@
   /* https://shiki.style/packages/transformers */
   .astro-code {
     .line.diff.add {
-      @apply relative inline-block w-full bg-green-400/20 before:absolute before:-left-3 before:text-green-500 before:content-['+'];
+      @apply bg-tile-mint before:text-ink relative inline-block w-full before:absolute before:-left-3 before:content-['+'];
     }
     .line.diff.remove {
-      @apply relative inline-block w-full bg-red-500/20 before:absolute before:-left-3 before:text-red-500 before:content-['-'];
+      @apply bg-tile-rose before:text-red-pen-deep relative inline-block w-full before:absolute before:-left-3 before:content-['-'];
     }
     .line.highlighted {
-      @apply inline-block w-full bg-slate-400/20;
+      @apply bg-highlighter/40 inline-block w-full;
     }
     .highlighted-word {
       @apply border-border rounded-sm border px-0.5 py-px;

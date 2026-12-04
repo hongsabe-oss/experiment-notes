@@ -67,6 +67,54 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   fonts: [
+    // 본문 글꼴(C5 sans). 한글 KS X 1001 서브셋 woff2(굵기 4개). 라이선스: src/assets/fonts/pretendard/LICENSE.txt
+    {
+      name: "Pretendard",
+      cssVariable: "--font-pretendard",
+      provider: fontProviders.local(),
+      fallbacks: ["sans-serif"],
+      options: {
+        variants: [
+          {
+            weight: 400,
+            style: "normal",
+            src: [
+              "./src/assets/fonts/pretendard/Pretendard-Regular.subset.woff2",
+            ],
+          },
+          {
+            weight: 500,
+            style: "normal",
+            src: [
+              "./src/assets/fonts/pretendard/Pretendard-Medium.subset.woff2",
+            ],
+          },
+          {
+            weight: 700,
+            style: "normal",
+            src: ["./src/assets/fonts/pretendard/Pretendard-Bold.subset.woff2"],
+          },
+          {
+            weight: 800,
+            style: "normal",
+            src: [
+              "./src/assets/fonts/pretendard/Pretendard-ExtraBold.subset.woff2",
+            ],
+          },
+        ],
+      },
+    },
+    // 손글씨 메모 글꼴(C5 pen). 쓰는 글자가 있을 때만 내려받는다.
+    {
+      name: "Nanum Pen Script",
+      cssVariable: "--font-nanum-pen",
+      provider: fontProviders.google(),
+      fallbacks: ["cursive"],
+      weights: [400],
+      styles: ["normal"],
+      formats: ["woff2"],
+    },
+    // 코드 글꼴
     {
       name: "Google Sans Code",
       cssVariable: "--font-google-sans-code",
