@@ -27,11 +27,14 @@ import redirectsFile, {
   readPublishedPosts,
 } from "./src/integrations/redirects";
 import { legacyPostRedirects } from "./src/data/redirects";
+import { readNoindexAgentPaths } from "./src/integrations/agentPages";
 
 // 옛 /posts/<slug> 리다이렉트 페이지는 사이트맵에서 뺀다(B-08)
 const legacyPaths = new Set(
   legacyPostRedirects(readPublishedPosts()).map(r => r.from)
 );
+// 승격 전 에이전트 글·에이전트 요약 목록은 noindex라 사이트맵에서도 뺀다(규칙 9)
+const noindexAgentPaths = readNoindexAgentPaths();
 
 /**
  * 관리 화면(/keystatic, B-20)은 서버 코드가 필요하다. 어댑터(B-03) 전에는 개발 서버에서만 켠다.
@@ -49,6 +52,7 @@ export default defineConfig({
         (config.features?.showArchives !== false ||
           !/\/archives\/?$/.test(page)) &&
         !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")) &&
+        !noindexAgentPaths.has(new URL(page).pathname.replace(/\/+$/, "")) &&
         // 수정 이력 화면은 noindex라 사이트맵에 넣지 않는다(B-14)
         !/\/history\/?$/.test(new URL(page).pathname),
       // 주소 끝에 슬래시를 붙이지 않는다(routes.ts·canonical과 같게, ADR-016)
@@ -100,53 +104,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   fonts: [
-    // 본문 글꼴(C5 sans). 한글 KS X 1001 서브셋 woff2(굵기 4개). 라이선스: src/assets/fonts/pretendard/LICENSE.txt
-    {
-      name: "Pretendard",
-      cssVariable: "--font-pretendard",
-      provider: fontProviders.local(),
-      fallbacks: ["sans-serif"],
-      options: {
-        variants: [
-          {
-            weight: 400,
-            style: "normal",
-            src: [
-              "./src/assets/fonts/pretendard/Pretendard-Regular.subset.woff2",
-            ],
-          },
-          {
-            weight: 500,
-            style: "normal",
-            src: [
-              "./src/assets/fonts/pretendard/Pretendard-Medium.subset.woff2",
-            ],
-          },
-          {
-            weight: 700,
-            style: "normal",
-            src: ["./src/assets/fonts/pretendard/Pretendard-Bold.subset.woff2"],
-          },
-          {
-            weight: 800,
-            style: "normal",
-            src: [
-              "./src/assets/fonts/pretendard/Pretendard-ExtraBold.subset.woff2",
-            ],
-          },
-        ],
-      },
-    },
-    // 손글씨 메모 글꼴(C5 pen). 쓰는 글자가 있을 때만 내려받는다.
-    {
-      name: "Nanum Pen Script",
-      cssVariable: "--font-nanum-pen",
-      provider: fontProviders.google(),
-      fallbacks: ["cursive"],
-      weights: [400],
-      styles: ["normal"],
-      formats: ["woff2"],
-    },
+    // 본문(Pretendard)·손글씨(Nanum Pen Script) 글꼴은 Astro Fonts를 쓰지 않는다(ADR-019).
+    // public/fonts/ 조각 + src/styles/fonts/*.css(scripts/build-fonts.mjs가 만듦).
     // 코드 글꼴. 모든 페이지 머리에 @font-face가 들어가므로 쓰는 굵기·형식만 둔다(B-26).
     // 기울임은 브라우저가 흉내 낸다.
     {

@@ -4,6 +4,8 @@
  * 위: 세 갈래 길(쉬운 판이 있는 노트 · 실험 · 소식). 아래: 작성자가 쓰는 본문(src/content/pages/start.md).
  * 홈의 "처음 오셨나요?" 카드와 첫 방문 하단 띠에서 이 페이지로 온다.
  */
+// 손글씨 글꼴은 쓰는 화면에서만 불러온다(ADR-019)
+import "@/styles/fonts/nanum-pen.css";
 import { getEntry, render } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";

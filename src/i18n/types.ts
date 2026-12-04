@@ -87,6 +87,11 @@ export interface UIStrings {
     sharedVariant: string;
     useMine: string;
     keepThis: string;
+    /** 테마·언어 고르기(B-12 후속) */
+    theme: string;
+    themeSystem: string;
+    language: string;
+    noTranslation: string;
   };
   /** 첫 방문 하단 띠(B-13) */
   band: {

@@ -4,10 +4,13 @@
  * 오늘의 노트(큰 카드) · 실험실 · 최근 고쳐 쓴 노트 · 받아 보기 · 이번 주 스크랩.
  * 에이전트 요약은 '이번 주 스크랩' 묶음에만 나온다(R1, ADR-006). 다른 칸은 getPosts()라 에이전트 글이 없다.
  */
+// 손글씨 글꼴은 쓰는 화면에서만 불러온다(ADR-019)
+import "@/styles/fonts/nanum-pen.css";
 import { getPosts } from "@/utils/posts";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getHomeData } from "@/utils/home";
+import { agentUrl } from "@/utils/agent";
 import { getVariants, readingMinutes } from "@/utils/entry";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
@@ -209,7 +212,12 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
             )
           }
         </div>
-        <p class="home-note">이메일·텔레그램 구독은 준비 중이에요.</p>
+        <p class="home-note">
+          이메일 구독은 받지 않아요. RSS 리더 앱으로 받아 보세요.{" "}
+          <a class="home-text-link" href={`${routes.start()}#새-글-받아-보기`}>
+            RSS 받는 법
+          </a>
+        </p>
       </section>
 
       {
@@ -221,7 +229,7 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
                 한마디
               </h2>
               <a class="home-text-link" href={routes.type("scrap")}>
-                스크랩 모두 보기
+                스크랩 보드 보기
               </a>
             </div>
             <ul class="home-notes">
@@ -250,15 +258,8 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
                       <span class="home-note-kind">
                         {TYPES.agent.ko} · AI 생성
                       </span>
-                      <a
-                        class="home-note-title"
-                        href={item.entry.data.sources[0].url}
-                        rel="noopener"
-                      >
+                      <a class="home-note-title" href={agentUrl(item.entry)}>
                         {item.entry.data.title}
-                        <span class="sr-only">
-                          (원문: {item.entry.data.sources[0].publisher})
-                        </span>
                       </a>
                       <span class="home-note-summary">
                         {item.entry.data.summary}
@@ -430,6 +431,9 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
   }
   .home-bar[data-status="failed"] span {
     background: var(--red-pen-deep);
+  }
+  .home-bar[data-status="stopped"] span {
+    background: var(--muted);
   }
   .home-cats {
     margin-block-end: var(--space-4);

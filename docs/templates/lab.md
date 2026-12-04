@@ -10,9 +10,10 @@ publishedAt: 2026-01-01
 stage: seedling
 version: 1
 expId: EXP-000
-# planned(계획) → running(진행 중) → done(완료) | failed(실패). 실패해도 지우지 않고 failed로 둔다.
+# planned(계획) → running(진행 중) → done(완료) | failed(실패) | stopped(중단).
+# 실패해도 지우지 않고 failed로 둔다. 결과를 보기 전에 멈췄으면 stopped(멈춘 이유는 본문에).
 status: planned
-# 0~100. 진행 중·실패일 때 막대로 보인다(완료는 100으로 그린다).
+# 0~100. 진행 중·실패·중단일 때 막대로 보인다(중단은 멈춘 지점)(완료는 100으로 그린다).
 progress: 0
 hypothesis: "[한 문장 가설]"
 env: ["[도구·버전]", "[데이터·조건]"]
