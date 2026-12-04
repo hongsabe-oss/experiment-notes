@@ -1,0 +1,38 @@
+# AI 보완 제안 (FR-AI-01~03, UC-08)
+# 작성자가 PR에 'ai:enhance' 라벨을 달면 Claude Code가 원문을 읽고 제안 커밋/리뷰 코멘트를 남긴다.
+# 원문을 직접 확정하지 않는다: 제안은 PR 리뷰 코멘트와 별도 커밋으로만.
+name: ai-enhance
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: ai-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  enhance:
+    # 에이전트 브랜치(agent/*)와 외부 포크 PR에서는 절대 실행하지 않는다(보안 설계 T-03)
+    if: >-
+      github.event.label.name == 'ai:enhance' &&
+      !startsWith(github.head_ref, 'agent/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: 바뀐 원문 찾기
+        id: changed
+        run: |
+          git diff --name-only origin/${{ github.base_ref }}...HEAD -- 'src/content/**/ko.md' > changed.txt
+          echo "count=$(wc -l < changed.txt)" >> "$GITHUB_OUTPUT"
+      - uses: anthropics/claude-code-action@v1
+        if: steps.changed.outputs.count != '0'
+        with:
+          # 구독 토큰. ANTHROPIC_API_KEY를 함께 두지 않는다(API 과금으로 바뀜)
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            prompts/enhance.md 지침을 따른다. 대상 파일 목록은 changed.txt에 있다.
+          claude_args: --max-turns 8 --allowedTools "Read,Edit,Bash(git diff:*),Bash(npm run validate)"

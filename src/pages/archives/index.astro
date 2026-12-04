@@ -1,6 +1,6 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { getCollection, type CollectionEntry } from "astro:content";
+import { getPosts, type Post } from "@/utils/posts";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -29,13 +29,13 @@ if (!config.features.showArchives && notFoundUrl) {
 
 const t = useTranslations(locale);
 
-const posts = await getCollection("posts");
+const posts = await getPosts();
 const filteredPosts = posts.filter(postFilter);
 const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long" });
 
 // Group by the calendar day the post's byline shows (see Datetime.astro),
 // not by the build machine's local zone.
-const publishDate = (post: CollectionEntry<"posts">) =>
+const publishDate = (post: Post) =>
   dayjs(post.data.pubDatetime).tz(
     resolveTimezone(post.data.timezone ?? config.site.timezone)
   );

@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { getPosts } from "@/utils/posts";
 import { fontData, experimental_getFontFileURL } from "astro:assets";
 import satori from "satori";
 import sharp from "sharp";
@@ -13,7 +13,7 @@ export async function getStaticPaths() {
     return [];
   }
 
-  const posts = await getCollection("posts").then(p =>
+  const posts = await getPosts().then(p =>
     p.filter(post => postFilter(post) && !post.data.ogImage)
   );
 

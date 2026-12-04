@@ -1,0 +1,207 @@
+openapi: 3.1.0
+info:
+  title: 실험노트 수신 API
+  version: 0.1.0
+  summary: 외부 에이전트(헤르메스)가 수집·요약 결과를 게시 요청하는 API
+  description: |
+    요구사항 FR-INGEST-01~07, 유스케이스 UC-17. Cloudflare Worker가 처리한다.
+
+    서명: `X-Signature: sha256=<hex>` = HMAC-SHA256(에이전트 비밀키, `"{X-Timestamp}." + 본문 바이트`).
+    `X-Timestamp`(유닉스 초)가 서버 시각과 300초 넘게 다르면 401.
+    같은 `idempotency_key`는 7일 동안 처음 응답을 그대로 돌려준다(재시도 안전).
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://example.dev
+    description: 운영(가칭 도메인)
+security:
+  - agentSignature: []
+paths:
+  /api/ingest:
+    post:
+      operationId: ingestPost
+      summary: 게시 요청 1건
+      tags: [ingest]
+      parameters:
+        - $ref: '#/components/parameters/AgentId'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/Signature'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IngestItem' }
+      responses:
+        '201':
+          description: 게시 대기열에 들어감(다음 묶음 커밋 때 스크랩 보드에 공개)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Published' }
+        '202':
+          description: 검토 모드 PR 또는 큐레이션함으로 보냄
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Queued' }
+        '400':
+          description: 형식·자동 검사 오류(필드별 사유)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+        '401':
+          description: 서명·시각 오류. 재시도하지 않는다
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: 30일 안에 같은 원문 URL을 이미 게시함
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Duplicate' }
+        '413':
+          description: 본문 1MB 초과
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: 분당 10회 또는 하루 상한 초과
+          headers:
+            Retry-After:
+              schema: { type: integer }
+              description: 다시 보낼 때까지 기다릴 초
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: GitHub 등 일시 장애. 같은 키로 재시도
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/ingest/{idempotencyKey}:
+    get:
+      operationId: ingestStatus
+      summary: 처리 결과 조회(에이전트가 재확인용)
+      tags: [ingest]
+      parameters:
+        - name: idempotencyKey
+          in: path
+          required: true
+          schema: { type: string, minLength: 16 }
+        - $ref: '#/components/parameters/AgentId'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/Signature'
+      responses:
+        '200':
+          description: 처리 결과
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Published'
+                  - $ref: '#/components/schemas/Queued'
+                  - $ref: '#/components/schemas/Duplicate'
+        '401':
+          description: 서명 오류
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: 그런 키로 받은 요청 없음
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  securitySchemes:
+    agentSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: 에이전트별 비밀키로 만든 HMAC 서명(위 설명 참고). 비밀키 자체는 보내지 않는다.
+  parameters:
+    AgentId:
+      name: X-Agent-Id
+      in: header
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+    Timestamp:
+      name: X-Timestamp
+      in: header
+      required: true
+      schema: { type: string, pattern: '^[0-9]{10}$' }
+    Signature:
+      name: X-Signature
+      in: header
+      required: true
+      schema: { type: string, pattern: '^sha256=[0-9a-f]{64}$' }
+  schemas:
+    Source:
+      type: object
+      required: [title, url, publisher, published_at]
+      properties:
+        title: { type: string, minLength: 2 }
+        url: { type: string, format: uri }
+        publisher: { type: string }
+        published_at: { type: string, format: date }
+    IngestItem:
+      type: object
+      required: [kind, title, summary, body_md, category, sources, lang, agent_id, run_id, idempotency_key]
+      properties:
+        kind: { type: string, enum: [post, digest, candidate], description: 'candidate는 항상 큐레이션함으로' }
+        title: { type: string, maxLength: 120 }
+        summary: { type: string, maxLength: 400, description: '3문장 이내' }
+        body_md: { type: string, maxLength: 20000, description: '이미지 금지, 링크는 sources 도메인만' }
+        category: { type: string, enum: [ai, dev, security, infra, data, tools, it] }
+        tags:
+          type: array
+          maxItems: 5
+          items: { type: string }
+        sources:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Source' }
+        lang: { type: string, enum: [ko, en] }
+        agent_id: { type: string }
+        run_id: { type: string }
+        idempotency_key: { type: string, minLength: 16 }
+        collected_at: { type: string, format: date-time }
+    Published:
+      type: object
+      required: [status, url]
+      properties:
+        status: { type: string, const: published }
+        url: { type: string, format: uri, description: '예정 주소. 묶음 커밋·빌드 뒤 열림' }
+        publish_after: { type: string, format: date-time }
+    Queued:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, const: queued }
+        pr_url: { type: string, format: uri }
+        reason: { type: string, description: '검토 모드·검사 실패·후보 등 사유' }
+    Duplicate:
+      type: object
+      required: [status, existing_url]
+      properties:
+        status: { type: string, const: duplicate }
+        existing_url: { type: string, format: uri }
+    ValidationError:
+      type: object
+      required: [error, errors]
+      properties:
+        error: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+tags:
+  - name: ingest
+    description: 에이전트 게시

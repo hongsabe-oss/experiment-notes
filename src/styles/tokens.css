@@ -1,0 +1,53 @@
+/* 실험노트 C5 — 디자인 시스템 토큰 (원본: https://claude.ai/artifact/GuP7STR6nfK8LZakdki3o6) */
+:root {
+  --paper: #f8f6f0;
+  --surface: #ffffff;
+  --ink: #1f1d2b;
+  --muted: #5c5868;
+  --grid: #e9e5da;
+  --highlighter: #ffe066;
+  --red-pen: #c23b2a;
+  --red-pen-deep: #a12e20;
+  --tile-lavender: #d9cfff;
+  --tile-peach: #ffd9c7;
+  --tile-mint: #cff3e4;
+  --tile-butter: #fff1b8;
+  --tile-sky: #dde9f8;
+  --tile-rose: #ffe4ea;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --measure: 720px;
+  --radius-sm: 10px;
+  --radius-card: 24px;
+  --radius-hero: 28px;
+  --radius-pill: 999px;
+  --stroke: 1.6px;
+  --shadow-hard: 5px 5px 0 0 var(--ink);
+  --font-sans:
+    Pretendard, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-pen: "Nanum Pen Script", Pretendard, cursive;
+}
+:root[data-theme="dark"] {
+  --paper: #1b1a22;
+  --surface: #24232d;
+  --ink: #f1eee6;
+  --muted: #b9b5c4;
+  --grid: #2f2d3a;
+  --highlighter: #e8c547;
+  --red-pen: #ff8a78;
+  --red-pen-deep: #ffb0a3;
+  --tile-lavender: #3a3358;
+  --tile-peach: #4a3328;
+  --tile-mint: #23423a;
+  --tile-butter: #454025;
+  --tile-sky: #263548;
+  --tile-rose: #4a2c35;
+}
+/* 글자 크게·쉽게: 장식 끄기 (ADR-002, R4) */
+:root[data-reading="easy"] {
+  --shadow-hard: none;
+  --font-pen: var(--font-sans);
+}

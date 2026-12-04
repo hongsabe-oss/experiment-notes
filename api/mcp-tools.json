@@ -1,0 +1,60 @@
+{
+  "$comment": "MCP 서버 도구 정의(FR-AGT-03, UC-14). 읽기 전용. Cloudflare Worker가 정적 빌드 산출물(search-index.json, *.md)을 읽어 답한다. 승인되지 않은 파생본·승격 전 에이전트 글은 돌려주지 않는다.",
+  "server": { "name": "experiment-notes", "version": "0.1.0", "transport": "streamable-http", "endpoint": "https://example.dev/mcp" },
+  "tools": [
+    {
+      "name": "search_notes",
+      "description": "사이트 글을 키워드로 찾는다. 제목·요약·카테고리·주소를 돌려준다.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "enum": ["ai", "dev", "security", "infra", "data", "tools", "it"] },
+          "type": { "type": "string", "enum": ["note", "lab", "scrap", "digest"] },
+          "lang": { "type": "string", "enum": ["ko", "en"], "default": "ko" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "get_note",
+      "description": "글 한 편의 마크다운 원문과 메타데이터(성장 단계, 버전, 수정일, 라이선스)를 돌려준다. reader를 주면 승인된 독자판을 준다.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": { "type": "string" },
+          "type": { "type": "string", "enum": ["note", "lab", "scrap", "digest"], "default": "note" },
+          "lang": { "type": "string", "enum": ["ko", "en"], "default": "ko" },
+          "reader": { "type": "string", "enum": ["original", "beginner", "seniors", "kids"], "default": "original" }
+        },
+        "required": ["slug"]
+      }
+    },
+    {
+      "name": "list_recent",
+      "description": "최근 등록된 글 목록(최신 등록순). 에이전트 요약은 승격된 것만.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": { "type": "string", "enum": ["ai", "dev", "security", "infra", "data", "tools", "it"] },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+        }
+      }
+    },
+    {
+      "name": "list_categories",
+      "description": "카테고리 목록과 글 수.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": { "type": "object", "properties": {} }
+    }
+  ],
+  "responseRules": [
+    "모든 응답에 url, license(CC BY 4.0), updatedAt을 붙인다.",
+    "인용된 외부 자료(스크랩·에이전트 요약의 원문)는 sources 필드로 본문과 구분해 돌려준다.",
+    "요청 제한: IP당 분당 60회."
+  ]
+}
