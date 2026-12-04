@@ -42,7 +42,6 @@ const kindName = { add: "추가", del: "삭제", ctx: "", hunk: "" } as const;
 <Layout
   title={`${pageTitle} | ${config.site.title}`}
   description={`「${post.data.title}」을 언제 어떻게 고쳤는지 모은 기록`}
-  wide
 >
   <Fragment slot="head">
     <meta name="robots" content="noindex, follow" />
@@ -193,7 +192,6 @@ const kindName = { add: "추가", del: "삭제", ctx: "", hunk: "" } as const;
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    max-width: calc(var(--measure) + 2 * var(--space-10));
     padding-block-end: var(--space-10);
   }
   .history-crumb {
