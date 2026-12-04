@@ -1,174 +1,485 @@
 ---
-import { getRelativeLocaleUrl } from "astro:i18n";
-import "@pagefind/default-ui/css/ui.css";
+/**
+ * 검색(B-18, FR-SRCH-01~03) — 화면 설계 "P1-3 검색".
+ * Pagefind 정적 색인을 Pagefind JS API로 직접 읽는다(기본 UI 대신: 라벨·배지·발췌를 C5로 그리고 JS를 줄인다).
+ * - 결과마다 유형·성장 단계(실험은 진행 상태)·날짜·발췌. 값은 글 상세의 data-pagefind-meta에서 온다.
+ * - 거르기: 유형·카테고리 칩(개수 포함). 검색어와 거르기는 ?q=&type=&cat=에 남는다.
+ * - "/" 키로 어디서든 이 화면으로 오고, 이 화면에서는 검색창으로 간다(Header.astro).
+ * - 스크립트가 없어도 폼은 ?q=로 제출되지만 결과는 스크립트가 그린다.
+ */
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
-import Breadcrumb from "@/components/Breadcrumb.astro";
-import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
+import CategoryNav from "@/components/lists/CategoryNav.astro";
+import { getPosts } from "@/utils/posts";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
 import { getAssetPath } from "@/utils/withBase";
-import { useTranslations } from "@/i18n";
+import { routes } from "@/data/routes";
+import { TYPES } from "@/data/taxonomy";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
-
-// Redirect to 404 page if `search` feature is not enabled
-const notFoundUrl = getRelativeLocaleUrl(locale, "404");
-if (config.features.search !== "pagefind" && notFoundUrl) {
-  return Astro.rewrite(notFoundUrl);
+if (config.features.search !== "pagefind") {
+  return Astro.rewrite("/404");
 }
 
-const backUrl = config.features.showBackButton
-  ? `${Astro.url.pathname}`
-  : getRelativeLocaleUrl(locale, "");
-
-const pagefindBundlePath = getAssetPath("pagefind/");
-
-const t = useTranslations(locale);
+const recent = getSortedPosts(await getPosts()).slice(0, 3);
+const bundlePath = getAssetPath("pagefind/");
 ---
 
-<Layout title={`${t.pages.searchTitle} | ${config.site.title}`}>
+<Layout title={`검색 | ${config.site.title}`} wide>
   <Header />
+  <main id="main-content" class="app-layout search-page">
+    <h1 class="search-title">검색</h1>
 
-  <Breadcrumb />
+    <form
+      role="search"
+      action={routes.search()}
+      method="get"
+      class="search-form"
+      data-search-form
+      data-bundle={bundlePath}
+    >
+      <label for="search-q" class="sr-only">검색어</label>
+      <input
+        id="search-q"
+        name="q"
+        type="search"
+        class="search-input"
+        placeholder="찾고 싶은 말을 적어 보세요"
+        autocomplete="off"
+        enterkeyhint="search"
+        aria-describedby="search-hint"
+      />
+      <button type="submit" class="search-submit">찾기</button>
+    </form>
+    <p id="search-hint" class="search-hint">
+      <kbd>/</kbd> 키를 누르면 어디서든 검색으로 와요.
+    </p>
 
-  <Main pageTitle={t.pages.searchTitle} pageDesc={t.pages.searchDesc}>
     <div
-      id="pagefind-search"
-      transition:persist
-      data-backurl={backUrl}
-      data-bundle-path={pagefindBundlePath}
+      class="search-filters"
+      role="group"
+      aria-label="검색 결과 거르기"
+      data-search-filters
+      hidden
     >
     </div>
-  </Main>
 
+    <p class="search-status" aria-live="polite" data-search-status></p>
+
+    <ol class="card search-results" data-search-results hidden></ol>
+
+    <section
+      class="card search-empty"
+      aria-labelledby="empty-title"
+      data-search-empty
+      hidden
+    >
+      <h2 id="empty-title" class="search-empty-title">찾는 글이 없어요</h2>
+      <p>철자를 바꾸거나, 카테고리에서 둘러보세요.</p>
+      <CategoryNav />
+      {
+        recent.length > 0 && (
+          <>
+            <h3 class="search-empty-sub">최근 글</h3>
+            <ul class="search-recent">
+              {recent.map(p => (
+                <li>
+                  <a href={getPostUrl(p)}>{p.data.title}</a>
+                  <span class="badge">{TYPES[p.data.type].ko}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </section>
+
+    <noscript>
+      <p class="card">
+        검색은 자바스크립트가 켜져 있어야 동작해요. 대신
+        <a href={routes.list()}>전체 글</a>에서 카테고리·유형으로 찾아보세요.
+      </p>
+    </noscript>
+  </main>
   <Footer />
 </Layout>
 
-<script>
-  function initSearch() {
-    const pageFindSearch: HTMLElement | null =
-      document.querySelector("#pagefind-search");
-
-    if (!pageFindSearch) return;
-
-    const bundlePath = pageFindSearch?.dataset?.bundlePath;
-    if (!bundlePath) return;
-
-    const params = new URLSearchParams(window.location.search);
-
-    const onIdle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
-
-    onIdle(async () => {
-      // @ts-expect-error — Missing types for @pagefind/default-ui package.
-      const { PagefindUI } = await import("@pagefind/default-ui");
-
-      // Display warning in dev mode
-      if (import.meta.env.DEV) {
-        pageFindSearch.innerHTML = `
-            <div class="bg-muted/75 rounded p-4 space-y-4 mb-4">
-              <p><strong>DEV mode Warning! </strong>You need to build the project at least once to see the search results during development.</p>
-              <code class="block bg-ink text-paper px-2 py-1 rounded">npm run build</code>
-            </div>
-          `;
-      }
-
-      // Init pagefind ui
-      const search = new PagefindUI({
-        element: "#pagefind-search",
-        bundlePath,
-        showImages: false,
-        showSubResults: true,
-        processTerm: function (term: string) {
-          params.set("q", term); // Update the `q` parameter in the URL
-          history.replaceState(history.state, "", "?" + params.toString()); // Push the new URL without reloading
-
-          const backUrl =
-            pageFindSearch?.dataset?.backurl ?? window.location.pathname;
-          sessionStorage.setItem("backUrl", `${backUrl}?${params.toString()}`);
-
-          return term;
-        },
-      });
-
-      // If search param exists (eg: search?q=astro), trigger search
-      const query = params.get("q");
-      if (query) {
-        search.triggerSearch(query);
-      }
-
-      // Reset search param if search input is cleared
-      const searchInput = document.querySelector(".pagefind-ui__search-input");
-      const clearButton = document.querySelector(".pagefind-ui__search-clear");
-      searchInput?.addEventListener("input", resetSearchParam);
-      clearButton?.addEventListener("click", resetSearchParam);
-
-      function resetSearchParam(e: Event) {
-        if ((e.target as HTMLInputElement)?.value.trim() === "") {
-          history.replaceState(history.state, "", window.location.pathname);
-        }
-      }
-    });
+<style>
+  .search-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: calc(52rem + 2 * var(--space-4));
+    padding-block: var(--space-4) var(--space-10);
   }
-
-  document.addEventListener("astro:after-swap", () => {
-    const pagefindSearch = document.querySelector("#pagefind-search");
-
-    // if pagefind search form already exists, don't initialize search component
-    if (pagefindSearch && pagefindSearch.querySelector("form")) return;
-
-    initSearch();
-  });
-  initSearch();
-</script>
-
-<style is:global>
-  #pagefind-search {
-    --pagefind-ui-font: var(--font-app);
-    --pagefind-ui-text: var(--color-foreground);
-    --pagefind-ui-background: var(--color-background);
-    --pagefind-ui-border: var(--color-muted-foreground);
-    --pagefind-ui-primary: var(--color-accent);
-    --pagefind-ui-tag: var(--color-background);
-    --pagefind-ui-border-radius: 0.375rem;
-    --pagefind-ui-border-width: 1px;
-    --pagefind-ui-image-border-radius: 8px;
-    --pagefind-ui-image-box-ratio: 3 / 2;
-
-    form::before {
-      background-color: var(--color-foreground);
-    }
-
-    input {
-      font-weight: 400;
-      border: 1px solid var(--color-muted-foreground);
-    }
-
-    input:focus-visible {
-      outline: 1px solid var(--color-accent);
-    }
-
-    .pagefind-ui__result-title a {
-      color: var(--color-accent);
-      outline-offset: 1px;
-      outline-color: var(--color-accent);
-      text-decoration-style: dashed;
-      text-underline-offset: 4px;
-    }
-
-    .pagefind-ui__result-title a:focus-visible,
-    .pagefind-ui__search-clear:focus-visible {
-      text-decoration-line: none;
-      outline-width: 2px;
-      outline-style: dashed;
-    }
-
-    .pagefind-ui__result:last-of-type {
-      border-bottom: 0;
-    }
-
-    .pagefind-ui__result-nested .pagefind-ui__result-link:before {
-      font-family: system-ui;
-    }
+  .search-title {
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .search-form {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    padding-inline: var(--space-6);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-body-large);
+    box-shadow: var(--shadow-hard);
+  }
+  .search-input::placeholder {
+    color: var(--muted);
+  }
+  .search-input:focus-visible {
+    outline: var(--focus-ring-width) solid var(--ink);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .search-submit {
+    min-width: 88px;
+    min-height: 44px;
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 800;
+  }
+  .search-hint,
+  .search-status {
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+  }
+  .search-hint kbd {
+    padding: 0 var(--space-1);
+    border: var(--stroke) solid currentColor;
+    border-radius: var(--space-1);
+    font-family: var(--font-sans);
+  }
+  .search-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .search-filters :global(.pill[aria-pressed="true"]) {
+    background-color: var(--highlighter);
+    color: var(--ink);
+  }
+  :global([data-theme="dark"])
+    .search-filters
+    :global(.pill[aria-pressed="true"]) {
+    color: var(--paper);
+  }
+  .search-filters :global(.pill[aria-pressed="true"])::before {
+    content: "✓";
+  }
+  .search-results {
+    padding-block: var(--space-2);
+  }
+  .search-results :global(li + li) {
+    border-block-start: var(--stroke) dashed var(--grid);
+  }
+  .search-results :global(.result) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+  }
+  .search-results :global(.result-meta) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .search-results :global(.result-date) {
+    color: var(--muted);
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+  .search-results :global(.result-title) {
+    font-size: var(--fs-body-large);
+    line-height: 1.4;
+    font-weight: 800;
+  }
+  .search-results :global(.result-title a) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .search-results :global(.result-excerpt) {
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    line-height: 1.7;
+  }
+  .search-results :global(mark),
+  .search-results :global(.result-title mark) {
+    background: var(--highlighter);
+    color: var(--ink);
+  }
+  :global([data-theme="dark"]) .search-results :global(mark) {
+    color: var(--paper);
+  }
+  .search-empty {
+    --card-bg: var(--tile-sky);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .search-empty-title {
+    font-size: var(--fs-body-large);
+    font-weight: 800;
+  }
+  .search-empty-sub {
+    font-size: var(--fs-meta);
+    font-weight: 800;
+  }
+  .search-recent li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .search-recent a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>
+
+<script>
+  type Pagefind = {
+    options: (o: Record<string, unknown>) => Promise<void>;
+    init: () => Promise<void>;
+    filters: () => Promise<Record<string, Record<string, number>>>;
+    search: (
+      q: string,
+      o?: { filters?: Record<string, string[]> }
+    ) => Promise<{
+      results: { data: () => Promise<ResultData> }[];
+      totalFilters: Record<string, Record<string, number>>;
+    }>;
+  };
+  type ResultData = {
+    url: string;
+    excerpt: string;
+    meta: Record<string, string | undefined>;
+  };
+
+  /** 주소 쿼리 이름 ↔ Pagefind 거르기 이름 */
+  const FILTERS = [
+    { key: "type", name: "type", label: "유형" },
+    { key: "cat", name: "category", label: "카테고리" },
+  ] as const;
+  const MAX = 30;
+
+  let pagefind: Pagefind | null = null;
+  let seq = 0;
+
+  async function load(bundle: string) {
+    if (pagefind) return pagefind;
+    try {
+      pagefind = (await import(
+        /* @vite-ignore */ `${bundle}pagefind.js`
+      )) as Pagefind;
+      await pagefind.options({ excerptLength: 24 });
+      await pagefind.init();
+      // 거르기 개수(search().totalFilters)는 거르기 목록을 먼저 읽어야 채워진다
+      await pagefind.filters();
+    } catch {
+      pagefind = null;
+    }
+    return pagefind;
+  }
+
+  function readQuery() {
+    const q = new URLSearchParams(location.search);
+    const sel: Record<string, string[]> = {};
+    for (const f of FILTERS)
+      sel[f.key] = (q.get(f.key) ?? "").split(",").filter(Boolean);
+    return { q: q.get("q") ?? "", sel };
+  }
+
+  function writeQuery(q: string, sel: Record<string, string[]>) {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    for (const f of FILTERS)
+      if (sel[f.key].length) p.set(f.key, sel[f.key].join(","));
+    const s = p.toString().replace(/%2C/gi, ",");
+    history.replaceState(
+      history.state,
+      "",
+      `${location.pathname}${s ? `?${s}` : ""}`
+    );
+  }
+
+  /** Pagefind 주소는 /notes/x/ 꼴이다. 사이트 규칙대로 끝 슬래시를 뗀다(ADR-016) */
+  const clean = (url: string) =>
+    url.length > 1 ? url.replace(/\/+$/, "") : url;
+
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    cls?: string,
+    text?: string
+  ) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function renderFilters(
+    box: HTMLElement,
+    counts: Record<string, Record<string, number>>,
+    sel: Record<string, string[]>
+  ) {
+    box.replaceChildren();
+    for (const f of FILTERS) {
+      const values = Object.entries(counts[f.name] ?? {}).filter(
+        ([v, n]) => n > 0 || sel[f.key].includes(v)
+      );
+      for (const [value, n] of values) {
+        const b = el("button", "pill", `${value} ${n}`);
+        b.type = "button";
+        b.dataset.key = f.key;
+        b.dataset.value = value;
+        b.setAttribute("aria-pressed", String(sel[f.key].includes(value)));
+        b.setAttribute("aria-label", `${f.label} ${value}, ${n}건`);
+        box.append(b);
+      }
+    }
+    box.hidden = box.childElementCount === 0;
+  }
+
+  function renderResult(d: ResultData) {
+    const li = el("li");
+    const art = el("article", "result");
+    const meta = el("div", "result-meta");
+    if (d.meta.type) meta.append(el("span", "badge", d.meta.type));
+    const second = d.meta.status ?? d.meta.stage;
+    if (second) meta.append(el("span", "badge", second));
+    // 실험은 배지가 진행 상태라 성장 단계를 날짜 옆에 글자로 적는다(배지 2개 규칙)
+    const date = [d.meta.date, d.meta.status ? d.meta.stage : null]
+      .filter(Boolean)
+      .join(" · ");
+    if (date) meta.append(el("span", "result-date", date));
+    const h = el("h2", "result-title");
+    const a = el("a", undefined, d.meta.title ?? d.url);
+    a.href = clean(d.url);
+    h.append(a);
+    const ex = el("p", "result-excerpt");
+    // 발췌는 Pagefind가 글자를 이스케이프하고 <mark>만 넣은 HTML이다
+    ex.innerHTML = `…${d.excerpt}…`;
+    art.append(meta, h, ex);
+    li.append(art);
+    return li;
+  }
+
+  async function run(form: HTMLFormElement) {
+    const my = ++seq;
+    const input = form.querySelector<HTMLInputElement>("#search-q")!;
+    const status = document.querySelector<HTMLElement>("[data-search-status]")!;
+    const list = document.querySelector<HTMLElement>("[data-search-results]")!;
+    const empty = document.querySelector<HTMLElement>("[data-search-empty]")!;
+    const box = document.querySelector<HTMLElement>("[data-search-filters]")!;
+    const { sel } = readQuery();
+    const q = input.value.trim();
+    writeQuery(q, sel);
+
+    if (!q) {
+      list.hidden = true;
+      empty.hidden = true;
+      box.hidden = true;
+      status.textContent = "";
+      return;
+    }
+    const pf = await load(form.dataset.bundle ?? "/pagefind/");
+    if (my !== seq) return;
+    if (!pf) {
+      status.textContent = import.meta.env.DEV
+        ? "검색 색인이 없어요. npm run build를 한 번 돌린 뒤 다시 열어 주세요."
+        : "검색을 불러오지 못했어요. 잠시 뒤 다시 해 보세요.";
+      return;
+    }
+    const filters: Record<string, string[]> = {};
+    for (const f of FILTERS)
+      if (sel[f.key].length) filters[f.name] = sel[f.key];
+    const res = await pf.search(q, { filters });
+    if (my !== seq) return;
+    const data = await Promise.all(
+      res.results.slice(0, MAX).map(r => r.data())
+    );
+    if (my !== seq) return;
+
+    // 칩은 거르기 전 개수로 그린다(하나를 골라도 다른 값을 더 고를 수 있게)
+    renderFilters(box, res.totalFilters, sel);
+    list.replaceChildren(...data.map(renderResult));
+    list.hidden = data.length === 0;
+    empty.hidden = data.length > 0;
+    const more = res.results.length > MAX ? ` 중 ${MAX}건을 보여 드려요` : "";
+    status.textContent =
+      data.length > 0
+        ? `'${q}' ${res.results.length}건${more}`
+        : `'${q}'에 맞는 글이 없어요`;
+  }
+
+  function init() {
+    const form = document.querySelector<HTMLFormElement>("[data-search-form]");
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = "1";
+    const input = form.querySelector<HTMLInputElement>("#search-q")!;
+    const box = document.querySelector<HTMLElement>("[data-search-filters]")!;
+    const { q } = readQuery();
+    input.value = q;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => run(form), 200);
+    });
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      clearTimeout(timer);
+      run(form);
+    });
+    box.addEventListener("click", e => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>(
+        "[data-key]"
+      );
+      if (!b) return;
+      const { sel } = readQuery();
+      const list = sel[b.dataset.key!];
+      const v = b.dataset.value!;
+      sel[b.dataset.key!] = list.includes(v)
+        ? list.filter(x => x !== v)
+        : [...list, v];
+      writeQuery(input.value.trim(), sel);
+      run(form).then(() => {
+        // 다시 그린 칩 중 같은 칩으로 초점을 돌려 키보드 위치를 잃지 않게 한다
+        box
+          .querySelector<HTMLElement>(
+            `[data-key="${b.dataset.key}"][data-value="${CSS.escape(v)}"]`
+          )
+          ?.focus();
+      });
+    });
+
+    if (q) run(form);
+    else input.focus();
+  }
+
+  document.addEventListener("astro:page-load", init);
+  init();
+</script>

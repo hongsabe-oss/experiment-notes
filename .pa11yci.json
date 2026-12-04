@@ -24,6 +24,10 @@
     "http://localhost:4321/notes/",
     "http://localhost:4321/notes/agent-division/",
     "http://localhost:4321/lab/prompt-cache-cost/",
-    "http://localhost:4321/search/"
+    "http://localhost:4321/search/",
+    {
+      "url": "http://localhost:4321/search/?q=%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8",
+      "wait": 2000
+    }
   ]
 }

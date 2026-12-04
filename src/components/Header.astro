@@ -215,7 +215,7 @@ const searchHref = routes.search();
 </style>
 
 <script>
-  /** "/" 키로 검색 화면으로 간다. 입력칸에 쓰는 중이거나 조합키를 누르면 무시한다. */
+  /** "/" 키로 검색 화면(검색 화면에서는 검색창)으로 간다. 입력칸에 쓰는 중이거나 조합키를 누르면 무시한다. */
   function onSlash(e: KeyboardEvent) {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = e.target as HTMLElement | null;
@@ -224,6 +224,14 @@ const searchHref = routes.search();
       (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
     )
       return;
+    // 검색 화면이면 검색창으로, 아니면 검색 화면으로(B-18)
+    const input = document.querySelector<HTMLInputElement>("#search-q");
+    if (input) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+      return;
+    }
     const link = document.querySelector<HTMLAnchorElement>("#search-link");
     if (!link) return;
     e.preventDefault();
