@@ -42,6 +42,7 @@ export default {
     tags: "태그",
     license: "CC BY 4.0",
     revisionNote: "{{date}} 고침: {{note}}",
+    history: "수정 이력 {{n}}건 보기",
   },
   pagination: {
     prev: "이전",

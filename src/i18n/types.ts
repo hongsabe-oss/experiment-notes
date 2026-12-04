@@ -40,6 +40,7 @@ export interface UIStrings {
     tags: string;
     license: string;
     revisionNote: string;
+    history: string;
   };
   pagination: {
     prev: string;

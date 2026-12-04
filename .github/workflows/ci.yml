@@ -26,6 +26,9 @@ jobs:
     steps:
       - name: "☁️ Checkout repository"
         uses: actions/checkout@v7
+        with:
+          # 수정 이력 화면(B-14)이 글 파일의 Git 기록 전체를 읽는다
+          fetch-depth: 0
 
       - name: Use Node.js
         uses: actions/setup-node@v7
