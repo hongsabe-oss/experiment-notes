@@ -12,6 +12,12 @@
 import { collection, config, fields } from "@keystatic/core";
 import { CATEGORIES, CATEGORY_SLUGS, STAGES, TYPES } from "./src/data/taxonomy";
 import { routes } from "./src/data/routes";
+import { SITE } from "./site.config";
+import {
+  toWallClock,
+  wallClockWithOffset,
+  isDateOnlyText,
+} from "./src/utils/siteTime";
 
 /** 글을 저장하는 저장소. main은 보호되어 있어 content/ 브랜치에만 커밋한다. */
 const REPO = "hongsabe-oss/experiment-notes" as const;
@@ -25,6 +31,42 @@ const storage =
   storageKind === "github"
     ? ({ kind: "github", repo: REPO, branchPrefix: BRANCH_PREFIX } as const)
     : ({ kind: "local" } as const);
+
+/**
+ * 발행 시각(B-22 예약 발행). 화면에는 사이트 시간대(한국) 시각으로 보이고,
+ * 파일에는 시간대를 붙여 `"2026-12-05T09:00:00+09:00"`으로 저장한다.
+ * Keystatic 기본 datetime은 시간대 없이 UTC로 저장해 9시간이 어긋나므로 parse·serialize를 바꾼다.
+ * 미래 시각이면 예약 글: 그 시각 뒤 첫 빌드부터 공개된다(docs/scheduling.md).
+ */
+function siteDatetime(opts: { label: string; description?: string }) {
+  const base = fields.datetime({
+    ...opts,
+    defaultValue: { kind: "now" },
+    validation: { isRequired: true },
+  });
+  return {
+    ...base,
+    parse(value: unknown) {
+      if (value instanceof Date) {
+        // YAML 날짜(`2026-12-04`)는 UTC 0시 Date로 온다 → 그날 0시로 보여 준다
+        const iso = value.toISOString();
+        if (iso.endsWith("T00:00:00.000Z")) return `${iso.slice(0, 10)}T00:00`;
+        return toWallClock(SITE.timezone, value);
+      }
+      if (typeof value === "string") {
+        // 날짜만 적은 글은 그날 0시로 보여 준다
+        if (isDateOnlyText(value)) return `${value.trim()}T00:00`;
+        const d = new Date(value);
+        if (!Number.isNaN(d.getTime())) return toWallClock(SITE.timezone, d);
+      }
+      return base.parse(value as never);
+    },
+    serialize(value: string | null) {
+      if (value === null) return { value: undefined };
+      return { value: wallClockWithOffset(SITE.timezone, value) ?? value };
+    },
+  } as typeof base;
+}
 
 // ── 공통 필드 (schema.ts의 base) ──────────────────────────────
 
@@ -91,10 +133,10 @@ const baseFields = {
       validation: { length: { max: 5 } },
     }
   ),
-  publishedAt: fields.date({
-    label: "발행일",
-    defaultValue: { kind: "today" },
-    validation: { isRequired: true },
+  publishedAt: siteDatetime({
+    label: "발행 시각(한국 시각)",
+    description:
+      "미래 시각을 고르면 예약 글이 됩니다. 그 시각 뒤 첫 빌드(정기 재빌드)부터 공개됩니다.",
   }),
   updatedAt: fields.date({ label: "크게 고친 날(선택)" }),
   draft: fields.checkbox({
@@ -138,7 +180,19 @@ const growthFields = {
 const content = fields.markdoc({
   label: "본문",
   extension: "md",
-  options: { image: false },
+  // 본문 이미지는 src/assets/content/<slug>/에 저장한다. 본문에는 ko.md 기준 상대 경로
+  // (../../../assets/content/<slug>/x.png)로 적혀 Astro가 빌드 때 WebP로 줄인다(B-22).
+  options: {
+    image: {
+      directory: "src/assets/content",
+      publicPath: "../../../assets/content/",
+      transformFilename: name =>
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9.]+/g, "-")
+          .replace(/^-+|-+$/g, ""),
+    },
+  },
 });
 
 /** 한 글 = 한 폴더: src/content/<dir>/<slug>/ko.md */
