@@ -6,7 +6,7 @@
  * 실행: npm run lint:colors   (npm run validate 안에서도 돈다)
  * 잡는 것: #hex, rgb()/hsl()/oklch() 등 색 함수, Tailwind 기본 팔레트 클래스(bg-red-500, text-white …),
  *          CSS 색 속성에 쓴 이름 색(color: red …), 이미지 안 SVG 색(fill="#000" …)
- * 예외: 줄 끝에 `color-lint-ignore` 주석을 단 줄. 꼭 필요할 때만 쓰고 이유를 함께 적는다.
+ * 예외: 그 줄에 `token-ok: 이유` 주석을 단 줄(.claude/hooks/check-invariants.mjs와 같은 표시).
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -58,7 +58,7 @@ let found = 0;
 for (const file of files) {
   const lines = readFileSync(file, "utf8").split(/\r?\n/);
   lines.forEach((line, i) => {
-    if (line.includes("color-lint-ignore")) return;
+    if (line.includes("token-ok")) return;
     for (const { name, re } of RULES) {
       for (const m of line.matchAll(re)) {
         found++;

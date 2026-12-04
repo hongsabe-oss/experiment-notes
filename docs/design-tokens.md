@@ -33,7 +33,7 @@ npm run lint:colors     # npm run validate 안에서도 돈다(CI 필수 검사)
 - Tailwind 기본 팔레트 클래스(`bg-red-500`, `text-white` …)
 - CSS 색 속성의 이름 색(`color: red` …)
 
-꼭 필요한 줄은 줄 끝에 `color-lint-ignore` 주석과 이유를 단다.
+꼭 필요한 줄은 그 줄에 `token-ok: 이유` 주석을 단다(하네스의 `.claude/hooks/check-invariants.mjs`와 같은 표시). 하네스 검사는 이번 브랜치에서 추가된 줄만, `lint:colors`는 전체 파일을 본다.
 
 ### 검사 밖에 있는 것 (알고 있는 예외)
 - 코드 강조 색: Shiki 테마(`min-light`, `night-owl`) — 패키지 안의 값.
