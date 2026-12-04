@@ -12,7 +12,7 @@ export async function GET() {
     title: config.site.title,
     description: config.site.description,
     site: config.site.url,
-    // 글 주소는 끝 슬래시 없이(ADR-013)
+    // 글 주소는 끝 슬래시 없이(ADR-016)
     trailingSlash: false,
     items: sortedPosts.map(post => ({
       link: getPostUrl(post, config.site.lang),

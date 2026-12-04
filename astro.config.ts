@@ -40,7 +40,7 @@ export default defineConfig({
         (config.features?.showArchives !== false ||
           !/\/archives\/?$/.test(page)) &&
         !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")),
-      // 주소 끝에 슬래시를 붙이지 않는다(routes.ts·canonical과 같게, ADR-013)
+      // 주소 끝에 슬래시를 붙이지 않는다(routes.ts·canonical과 같게, ADR-016)
       serialize: item => {
         const url = new URL(item.url);
         if (url.pathname.length > 1) {

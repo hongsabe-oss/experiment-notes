@@ -28,7 +28,7 @@ const pathWithoutTrailingSlash =
 const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
 const firstSegment = currentPath.split("/").filter(Boolean)[0] ?? "";
 
-// 주소는 routes.ts에서. 아직 routes.ts에 없는 AstroPaper 화면(글·태그)은 i18n 주소에서 끝 슬래시만 뗀다(ADR-013).
+// 주소는 routes.ts에서. 아직 routes.ts에 없는 AstroPaper 화면(글·태그)은 i18n 주소에서 끝 슬래시만 뗀다(ADR-016).
 // 유형별 목록(노트·실험·스크랩)은 그 화면이 생길 때(B-16·B-17) 바꾼다.
 const noSlash = (url: string) =>
   url.length > 1 ? url.replace(/\/+$/, "") : url;
