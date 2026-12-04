@@ -8,6 +8,7 @@
 import { SITE } from "@/site.config";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
+import { routes } from "@/data/routes";
 
 const t = useTranslations(Astro.currentLocale ?? config.site.lang);
 const readers = Object.entries(SITE.readers) as [
@@ -29,7 +30,10 @@ const readers = Object.entries(SITE.readers) as [
         {t.reading.close}
       </button>
     </div>
-    <p class="first-band-desc">{t.band.desc}</p>
+    <p class="first-band-desc">
+      {t.band.desc}
+      <a class="first-band-start" href={routes.start()}>{t.band.startLink}</a>
+    </p>
     <div class="first-band-options">
       {
         readers.map(([key, r]) => (
@@ -85,6 +89,16 @@ const readers = Object.entries(SITE.readers) as [
     margin-block-start: var(--space-1);
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
+  }
+  .first-band-start {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-inline-start: var(--space-1);
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .first-band-options {
     display: flex;

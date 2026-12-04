@@ -82,6 +82,7 @@ export default {
   band: {
     title: "어떻게 읽고 싶으세요?",
     desc: "한 번만 물어볼게요. 나중에 위쪽 '읽기 설정'에서 언제든 바꿀 수 있어요.",
+    startLink: "처음이세요? 사이트 둘러보기",
   },
   footer: {
     copyright: "저작권",

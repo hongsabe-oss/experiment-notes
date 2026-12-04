@@ -165,6 +165,21 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
       }
 
       <section
+        class="card home-start"
+        style="--card-bg: var(--tile-mint)"
+        aria-labelledby="start-title"
+      >
+        <h2 id="start-title" class="home-card-title">처음 오셨나요?</h2>
+        <p>어떤 글이 있고, 어디부터 읽으면 좋은지 한 장에 모았어요.</p>
+        <a class="home-read" href={routes.start()}>
+          <span>사이트 둘러보기</span><IconArrowRight
+            class="home-arrow"
+            aria-hidden="true"
+          />
+        </a>
+      </section>
+
+      <section
         class="card home-subscribe"
         style="--card-bg: var(--tile-peach)"
         aria-labelledby="subscribe-title"
@@ -376,10 +391,14 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
     text-underline-offset: 4px;
   }
   .home-lab,
+  .home-start,
   .home-subscribe {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+  }
+  .home-start .home-read {
+    margin-block-start: auto;
   }
   .home-card-title {
     font-size: var(--fs-body-large);
