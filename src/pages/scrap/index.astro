@@ -1,6 +1,206 @@
 ---
-/** 유형별 목록(B-16). 화면은 TypeListPage */
-import TypeListPage from "@/components/lists/TypeListPage.astro";
+/**
+ * 스크랩 보드(B-10 후속) — 화면 설계 "P1-6 스크랩 보드". /scrap
+ * 내가 고른 소식(포스트잇) · 에이전트 요약(검토 전 점선/승격 실선) · 다이제스트를 한 화면에 둔다.
+ * 에이전트 글은 직접 쓴 글과 섞지 않고 따로 칸을 둔다(ADR-006, R1). 상세는 /scrap/agent/<slug>.
+ */
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import CategoryNav from "@/components/lists/CategoryNav.astro";
+import ListHero from "@/components/lists/ListHero.astro";
+import ScrapNote from "@/components/lists/ScrapNote.astro";
+import AgentCard from "@/components/lists/AgentCard.astro";
+import { getPosts } from "@/utils/posts";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getAgentPosts } from "@/utils/home";
+import { fullDate } from "@/utils/entry";
+import { routes } from "@/data/routes";
+import { TYPES } from "@/data/taxonomy";
+import config from "@/config";
+
+const posts = getSortedPosts(await getPosts());
+const scraps = posts.filter(p => p.data.type === "scrap");
+const digests = posts.filter(p => p.data.type === "digest");
+const agents = (await getAgentPosts(new Date()))
+  .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime())
+  .slice(0, 6);
+const tiles = ["tile-butter", "tile-mint", "tile-sky", "tile-rose"] as const;
 ---
 
-<TypeListPage type="scrap" />
+<Layout
+  title={`스크랩 보드 | ${config.site.title}`}
+  description={TYPES.scrap.desc}
+  wide
+>
+  <Header />
+  <main id="main-content" class="app-layout list-page">
+    <CategoryNav />
+    <ListHero
+      title="스크랩 보드"
+      intro="읽을 만한 소식을 고르고 한마디 붙여 둔 곳이에요."
+      tile="tile-peach"
+      count={scraps.length}
+    />
+
+    <nav aria-label="스크랩 종류" class="board-tabs">
+      <a class="pill" aria-current="page" href={routes.type("scrap")}>전체</a>
+      <a class="pill" href="#picked">내가 고른 소식</a>
+      <a class="pill" href={routes.type("agent")}>{TYPES.agent.list}</a>
+      <a class="pill" href={routes.type("digest")}>{TYPES.digest.list}</a>
+    </nav>
+
+    <section
+      id="picked"
+      class="card board-section"
+      aria-labelledby="picked-title"
+    >
+      <h2 id="picked-title" class="board-title">내가 고른 소식</h2>
+      {
+        scraps.length === 0 ? (
+          <p>아직 고른 소식이 없어요.</p>
+        ) : (
+          <ul class="board-notes">
+            {scraps.map((post, i) => (
+              <ScrapNote
+                post={post}
+                tile={tiles[i % tiles.length]}
+                tilt={i % 2 ? 1 : -1}
+              />
+            ))}
+          </ul>
+        )
+      }
+    </section>
+
+    {
+      agents.length > 0 && (
+        <section class="card board-section" aria-labelledby="agents-title">
+          <div class="board-head">
+            <h2 id="agents-title" class="board-title">
+              {TYPES.agent.list} · AI 생성
+            </h2>
+            <p class="board-note">
+              검토 전 글(점선)은 검색엔진에 내보내지 않아요. 작성자 한마디가
+              붙으면 승격(실선)돼요.
+            </p>
+          </div>
+          <ul class="board-agents">
+            {agents.map(e => (
+              <li>
+                <AgentCard entry={e} />
+              </li>
+            ))}
+          </ul>
+          <p class="board-more">
+            <a href={routes.type("agent")}>{TYPES.agent.list} 모두 보기</a>
+          </p>
+        </section>
+      )
+    }
+
+    {
+      digests.length > 0 && (
+        <section class="card board-section" aria-labelledby="digest-title">
+          <h2 id="digest-title" class="board-title">
+            {TYPES.digest.list}
+          </h2>
+          <ul class="board-digests">
+            {digests.map(p => (
+              <li>
+                <a href={getPostUrl(p)}>{p.data.title}</a>
+                <time datetime={p.data.pubDatetime.toISOString()}>
+                  {fullDate(p.data.pubDatetime)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .list-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding-block: var(--space-2) var(--space-10);
+  }
+  .board-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .board-tabs a[aria-current="page"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .board-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .board-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .board-title {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    font-weight: 800;
+  }
+  .board-note {
+    color: var(--muted);
+    font-size: var(--fs-badge);
+    line-height: var(--lh-badge);
+  }
+  .board-notes,
+  .board-agents {
+    display: grid;
+    gap: var(--space-6) var(--space-4);
+    margin: 0;
+    padding: var(--space-2) 0 0;
+    list-style: none;
+  }
+  .board-notes {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+  .board-agents {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-4);
+  }
+  .board-more a,
+  .board-digests a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .board-digests {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .board-digests li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .board-digests time {
+    color: var(--muted);
+    font-size: var(--fs-meta);
+  }
+</style>

@@ -280,6 +280,7 @@ export default config({
             { label: "진행 중", value: "running" },
             { label: "끝남", value: "done" },
             { label: "실패", value: "failed" },
+            { label: "중단", value: "stopped" },
           ],
           defaultValue: "planned",
         }),

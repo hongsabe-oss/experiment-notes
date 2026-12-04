@@ -63,7 +63,8 @@ export const labSchema = base.extend({
   stage: z.enum(["seedling", "growing", "evergreen"]),
   version: z.number().int().min(1).default(1),
   expId: z.string().regex(/^EXP-\d{3}$/),
-  status: z.enum(["planned", "running", "done", "failed"]),
+  /** stopped: 도중에 멈춘 실험(결과 없이 끝남, ADR-020). 실패와 달리 결과를 판단하지 않았다 */
+  status: z.enum(["planned", "running", "done", "failed", "stopped"]),
   progress: z.number().min(0).max(100).optional(),
   hypothesis: z.string().max(300),
   env: z.array(z.string()).default([]),

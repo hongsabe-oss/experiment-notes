@@ -55,6 +55,8 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
   <Fragment slot="head">
     <!-- Override og:type for article pages -->
     <meta property="og:type" content="article" />
+    <!-- 화면별 머리 요소(예: 승격 전 에이전트 글의 noindex) -->
+    <slot name="head" />
     {
       markdownURL && (
         <link rel="alternate" type="text/markdown" href={markdownURL} />
