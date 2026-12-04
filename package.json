@@ -10,7 +10,7 @@
     "build": "astro check && astro build && pagefind --site dist && node copy-pagefind.mjs",
     "validate:content": "tsx scripts/validate-content.ts",
     "scheduled:due": "tsx scripts/scheduled-due.ts",
-    "validate": "npm run validate:content && npm run lint:colors && npm run build && npm run check:feeds",
+    "validate": "npm run validate:content && npm run lint:colors && npm run build && npm run check:feeds && npm run check:budget",
     "preview": "astro preview",
     "sync": "astro sync",
     "astro": "astro",
@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "lint:api": "redocly lint api/openapi.ingest.yaml",
     "lint:colors": "node scripts/check-colors.mjs",
-    "check:feeds": "node scripts/check-feeds.mjs"
+    "check:feeds": "node scripts/check-feeds.mjs",
+    "check:budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.9",
