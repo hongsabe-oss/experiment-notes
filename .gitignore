@@ -36,3 +36,7 @@ compose.override.yaml
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+
+# 품질 검사 결과 (pa11y-ci·Lighthouse CI)
+.lighthouseci/
+pa11y-report.*
