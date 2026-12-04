@@ -68,7 +68,7 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
     class="flex flex-wrap items-center gap-x-1 font-light [&>li:not(:last-child)>a]:hover:opacity-100"
   >
     <li class="flex items-center gap-x-1">
-      <a href={getRelativeLocaleUrl(locale, "")} class="opacity-80">
+      <a href={getRelativeLocaleUrl(locale, "")} class="crumb-link opacity-80">
         {t.nav.home}
       </a>
       <span aria-hidden="true" class="opacity-80">&raquo;</span>
@@ -88,8 +88,11 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
         ) : (
           <li class="flex items-center gap-x-1">
             <a
-              href={getRelativeLocaleUrl(locale, breadcrumb)}
-              class="capitalize opacity-70"
+              href={getRelativeLocaleUrl(locale, breadcrumb).replace(
+                /\/+$/,
+                ""
+              )}
+              class="crumb-link capitalize opacity-70"
             >
               {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
             </a>
@@ -102,3 +105,12 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
     }
   </ul>
 </nav>
+
+<style>
+  /* 터치 영역 44px(규칙 6). 글자 줄 높이는 그대로 두고 링크만 키운다 */
+  .crumb-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+</style>

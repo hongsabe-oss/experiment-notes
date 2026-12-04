@@ -396,12 +396,17 @@ const tagHref = (tag: string) =>
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
-    padding-block: var(--space-1) var(--space-4);
+    align-items: center;
+    padding-block: 0 var(--space-2);
     color: var(--muted);
     font-size: var(--fs-meta);
     line-height: var(--lh-meta);
   }
   .entry-crumb a {
+    /* 터치 영역 44px(규칙 6, B-25) */
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 3px;

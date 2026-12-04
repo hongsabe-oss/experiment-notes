@@ -2,6 +2,8 @@
 /**
  * 성장 단계 배지(B-09, FR-VIEW-03). 마우스를 올리거나 초점을 주면 설명 툴팁이 뜬다.
  * 이름·설명·바탕 타일은 taxonomy.ts의 STAGES가 유일한 출처다.
+ * Esc를 누르면 초점·마우스를 옮기지 않고도 툴팁이 닫힌다(WCAG 1.4.13, B-25).
+ * 마우스가 나가거나 초점이 빠지면 다음에 다시 뜬다.
  */
 import { STAGES, STAGE_ORDER, type Stage } from "@/data/taxonomy";
 
@@ -75,4 +77,26 @@ const order = STAGE_ORDER.map(s => STAGES[s].ko).join(" → ");
     visibility: visible;
     opacity: 1;
   }
+  .stage-wrap[data-dismissed] .stage-tip {
+    visibility: hidden;
+    opacity: 0;
+  }
 </style>
+
+<script>
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    document
+      .querySelectorAll<HTMLElement>(".stage-wrap")
+      .forEach(w => (w.dataset.dismissed = ""));
+  });
+  const reset = (e: Event) => {
+    const wrap = (e.target as HTMLElement).closest?.<HTMLElement>(
+      ".stage-wrap"
+    );
+    const next = (e as MouseEvent | FocusEvent).relatedTarget as Node | null;
+    if (wrap && !wrap.contains(next)) delete wrap.dataset.dismissed;
+  };
+  document.addEventListener("mouseout", reset);
+  document.addEventListener("focusout", reset);
+</script>
