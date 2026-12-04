@@ -147,15 +147,16 @@ export default defineConfig({
       styles: ["normal"],
       formats: ["woff2"],
     },
-    // 코드 글꼴
+    // 코드 글꼴. 모든 페이지 머리에 @font-face가 들어가므로 쓰는 굵기·형식만 둔다(B-26).
+    // 기울임은 브라우저가 흉내 낸다.
     {
       name: "Google Sans Code",
       cssVariable: "--font-google-sans-code",
       provider: fontProviders.google(),
       fallbacks: ["monospace"],
-      weights: [300, 400, 500, 600, 700],
-      styles: ["normal", "italic"],
-      formats: ["woff", "ttf"],
+      weights: [400, 700],
+      styles: ["normal"],
+      formats: ["woff2"],
     },
   ],
   env: {
