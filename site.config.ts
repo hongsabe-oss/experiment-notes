@@ -5,7 +5,7 @@
 export const SITE = {
   name: '4wave', // 제3의 물결 다음, 제4의 물결 (ADR-009)
   domain: '4wave.dev',
-  author: '[작성자 이름]',
+  author: '물결 세는 등대지기',
   /** 사이트 설명(메타 태그·RSS) */
   description: 'AI·IT 지식과 실험을 기록하는 개인 연구 노트',
   defaultLang: 'ko',
