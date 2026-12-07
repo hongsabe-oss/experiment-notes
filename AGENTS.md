@@ -1,4 +1,4 @@
-# AGENTS.md — 실험노트(임시 이름) 개인 지식 사이트
+# AGENTS.md — 4wave 개인 지식 사이트
 
 에이전트(Claude Code, Codex 등)가 이 저장소에서 일할 때 먼저 읽는 파일이다. 사람용 설명은 README.md.
 

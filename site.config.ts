@@ -3,8 +3,8 @@
  * 설계서 1장(정보구조·URL), 2장(콘텐츠 모델)과 짝을 이룬다.
  */
 export const SITE = {
-  name: '실험노트', // 가칭
-  domain: 'example.dev', // 가칭
+  name: '4wave', // 제3의 물결 다음, 제4의 물결 (ADR-009)
+  domain: '4wave.dev',
   author: '[작성자 이름]',
   /** 사이트 설명(메타 태그·RSS) */
   description: 'AI·IT 지식과 실험을 기록하는 개인 연구 노트',
