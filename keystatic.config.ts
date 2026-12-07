@@ -205,7 +205,7 @@ export default config({
   storage,
   locale: "ko-KR",
   ui: {
-    brand: { name: "실험노트 관리" },
+    brand: { name: "4wave 관리" },
     navigation: {
       글: ["notes", "lab", "scrap", "digest"],
     },

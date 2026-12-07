@@ -1,6 +1,6 @@
 {
   "$comment": "MCP 서버 도구 정의(FR-AGT-03, UC-14). 읽기 전용. Cloudflare Worker가 정적 빌드 산출물(search-index.json, *.md)을 읽어 답한다. 승인되지 않은 파생본·승격 전 에이전트 글은 돌려주지 않는다.",
-  "server": { "name": "experiment-notes", "version": "0.1.0", "transport": "streamable-http", "endpoint": "https://example.dev/mcp" },
+  "server": { "name": "experiment-notes", "version": "0.1.0", "transport": "streamable-http", "endpoint": "https://4wave.dev/mcp" },
   "tools": [
     {
       "name": "search_notes",

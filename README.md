@@ -1,7 +1,7 @@
-# 실험노트 (임시 이름)
+# 4wave
 
 개인 AI·IT 지식 사이트. [AstroPaper](https://github.com/satnaing/astro-paper) v7.2.1을 포크하고, 설계 키트(스키마·주소·분류·문서)를 얹었다.
-사이트 이름·도메인·언어·시간대는 `site.config.ts` 한 곳에서 고친다(지금은 임시값: `실험노트`, `example.dev`).
+사이트 이름·도메인·언어·시간대는 `site.config.ts` 한 곳에서 고친다(이름 `4wave`, 도메인 `4wave.dev`, ADR-009).
 
 - 에이전트용 규칙: `AGENTS.md` (Claude Code는 `CLAUDE.md`가 이를 불러옴)
 - 시작 순서·병렬 작업: `docs/kickoff.md`

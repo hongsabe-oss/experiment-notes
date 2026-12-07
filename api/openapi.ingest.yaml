@@ -13,8 +13,8 @@ info:
     name: MIT
     identifier: MIT
 servers:
-  - url: https://example.dev
-    description: 운영(가칭 도메인)
+  - url: https://4wave.dev
+    description: 운영
 security:
   - agentSignature: []
 paths:

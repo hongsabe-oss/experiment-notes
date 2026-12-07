@@ -492,7 +492,9 @@ const tiles = ["tile-butter", "tile-mint", "tile-rose", "tile-sky"] as const;
 
   .home-notes {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+    /* auto-fill: 카드가 1장이어도 포스트잇 폭을 지킨다. auto-fit이면 한 장이 줄 전체로 늘어나
+       1° 기울기가 끝에서 약 19px 높이 차가 되어 글자 대비 검사(axe)가 배경을 정하지 못한다 */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
     gap: var(--space-6) var(--space-4);
     margin: var(--space-4) 0 0;
     padding: 0;

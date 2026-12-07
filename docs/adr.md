@@ -40,7 +40,9 @@
 - 결정: 목적은 지식 기록·공유. 글 CC BY 4.0, 코드 MIT, 인용 자료 제외.
 
 ## ADR-009 사이트 이름·도메인
-- 상태: 미정 (Q1). 결정되면 site.config.ts 한 곳만 바꾼다.
+- 상태: 확정 (2026-12-07). 결정되면 site.config.ts 한 곳만 바꾼다.
+- 결정: 이름은 **4wave**, 도메인은 **4wave.dev**(Cloudflare Registrar). 4wave는 제3의 물결 다음에 올 "제4의 물결"을 뜻한다.
+- 결과: `site.config.ts`, Worker 이름(`wrangler.jsonc`), API 명세의 운영 주소를 바꿨다. 디자인 시스템 이름 "실험노트 C5"는 그대로 둔다.
 
 ## ADR-010 배포는 Cloudflare Workers(정적 파일 모드)
 - 상태: 확정 (2026-11-29). 처음 계획한 Cloudflare Pages 배포를 대체함.
