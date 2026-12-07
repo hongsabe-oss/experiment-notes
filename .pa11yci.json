@@ -11,15 +11,11 @@
         "--no-sandbox",
         "--disable-dev-shm-usage"
       ]
-    },
-    "hideElements": ".first-band"
+    }
   },
   "urls": [
     "http://localhost:4321/",
-    {
-      "url": "http://localhost:4321/about/",
-      "hideElements": ""
-    },
+    "http://localhost:4321/about/",
     "http://localhost:4321/start/",
     "http://localhost:4321/posts/",
     "http://localhost:4321/all/",
