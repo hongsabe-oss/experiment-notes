@@ -7,8 +7,10 @@ PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=
 PUBLIC_KEYSTATIC_STORAGE=
 # 배포 빌드에 /keystatic을 넣을지(true). 어댑터(B-03) 뒤에만 켠다. 비밀값 아님(빌드 환경 변수)
 KEYSTATIC_ADMIN=
-# P2
+# Hermes 뉴스 수신·발행(Workers 런타임 비밀값)
 INGEST_HMAC_SECRET=
+INGEST_GITHUB_TOKEN=
+# P2
 TELEGRAM_BOT_TOKEN=
 # 댓글(Giscus). 비밀값이 아닌 공개 값이고, 런타임이 아니라 빌드 때 읽는다.
 # 여기가 아니라 Workers Builds 빌드 변수에 넣는다. 절차: docs/giscus.md

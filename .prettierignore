@@ -21,5 +21,7 @@
 /src/content/lab/*/ko.md
 /src/content/scrap/*/ko.md
 /src/content/digest/*/ko.md
+# Hermes가 자동으로 만든 뉴스는 콘텐츠 스키마로 검사한다.
+/src/content/agent/*/*/hermes-news-*.md
 # 자동 생성 글꼴 CSS(scripts/build-fonts.mjs, ADR-019)
 /src/styles/fonts/
