@@ -1,14 +1,26 @@
-// Cloudflare Workers 설정 초안 (ADR-010). `npx astro add cloudflare` 후 생성되는 파일과 합친다.
+// 정적 사이트와 Hermes 수신 API용 Workers 설정(ADR-010·ADR-022).
 {
   "name": "4wave",                  // ADR-009
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   // html_handling: /notes/x 로 index.html을 바로 주고 /notes/x/ 는 슬래시 없는 주소로 보낸다(ADR-016)
-  // 지금은 정적 파일만 있는 Worker라 binding을 두면 배포가 실패한다. 어댑터(B-03)로 서버 코드가 생기면
-  // "main"과 함께 "binding": "ASSETS"를 다시 넣는다.
-  "assets": { "directory": "./dist", "html_handling": "drop-trailing-slash" },
+  "main": "worker/ingest.mjs",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/ingest", "/api/ingest/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "NEWS_QUEUE", "class_name": "NewsQueue" }]
+  },
+  "migrations": [{ "tag": "news-v1", "new_sqlite_classes": ["NewsQueue"] }],
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
-  // PR마다 Workers Builds가 'npx wrangler preview'로 미리보기 주소를 만든다. 비어 있어도 블록이 있어야 한다.
-  "previews": {}
-  // P2: "kv_namespaces": [{ "binding": "INGEST_KV", "id": "<생성 후 입력>" }]
+  // PR 미리보기는 운영과 분리된 대기열을 쓴다.
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "NEWS_QUEUE", "class_name": "NewsQueue" }]
+    }
+  }
 }

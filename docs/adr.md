@@ -101,3 +101,15 @@
 - 결정: 공통 메뉴에 `/glossary`를 추가한다. 한국어 풀이와 영문 표기는 기존 `pages` 컬렉션의 마크다운 한 파일로 관리한다.
 - 결과: 독자는 한 페이지에서 용어를 훑고, 작성자는 기존 마크다운 작성 방식으로 항목을 추가할 수 있다.
 
+## ADR-022 Hermes 뉴스 발행 Worker
+- 상태: 확정
+- 맥락: Hostinger의 관리형 Hermes에서 하루 두 번 수집한 뉴스를 스크랩에 발행한다. 공개 사이트는 현재 정적 Workers 배포다.
+- 결정: 기존 Worker에 `/api/ingest` 전용 진입점을 붙인다. 스크랩 화면은 정적 빌드로 제공한다. 뉴스 요약은 Durable Object에 저장하고, 기존 오전·오후 묶음 시간 이후에 GitHub의 `content/hermes-news-*` 브랜치로 보낸다. 저장소 소유자가 지정한 계정의 PR에서 해당 뉴스 파일 한 건만 추가되고 CI가 통과하면 자동 병합한다.
+- 결과: 관리형 Hermes에서 HMAC 서명한 뉴스 요약만 전송한다. GitHub 토큰은 Worker에 둔다. 수신 API의 첫 구현은 한국어 Hermes 뉴스 묶음을 대상으로 한다. 자세한 설정은 `docs/hermes-news.md`에 둔다.
+
+
+## ADR-023 Hermes 용어 제안은 검토 뒤 공개한다
+- 상태: 확정 (2026-12-12)
+- 맥락: 글을 수집하는 Hermes가 용어의 풀이와 출처를 제안할 수 있어야 한다.
+- 결정: Hostinger의 Hermes가 기존 HMAC 수신 API에 용어를 한 건씩 보낸다. Worker는 `src/content/pages/glossary/<slug>.md`를 `draft`로 제안하는 PR을 만든다. 작성자가 출처와 풀이를 확인하고 `approved`로 바꾼 뒤 병합한다.
+- 결과: 용어집은 정적 페이지에서 승인된 항목만 기존 본문 뒤에 표시한다. 연결 방법은 `docs/hermes-glossary.md`에 둔다.
