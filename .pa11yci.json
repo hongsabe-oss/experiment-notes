@@ -16,6 +16,7 @@
   "urls": [
     "http://localhost:4321/",
     "http://localhost:4321/about/",
+    "http://localhost:4321/glossary",
     "http://localhost:4321/start/",
     "http://localhost:4321/posts/",
     "http://localhost:4321/all/",
