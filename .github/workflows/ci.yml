@@ -49,6 +49,9 @@ jobs:
       - name: "🧾 OpenAPI 명세 검사"
         run: npm run lint:api
 
+      - name: Hermes 뉴스 수신·발행 흐름 검사
+        run: node --import tsx --test worker/ingest.test.mjs
+
       # validate = 콘텐츠 스키마(TC-A) + astro check + 빌드(TC-B)
       - name: "🚀 콘텐츠 스키마·빌드 (TC-A, TC-B)"
         run: npm run validate
@@ -147,3 +150,39 @@ jobs:
             .lighthouseci/reports/
           retention-days: 14
           if-no-files-found: ignore
+
+  publish-hermes-news:
+    name: Hermes 뉴스 발행
+    needs: [check, quality]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'main' &&
+      startsWith(github.head_ref, 'content/hermes-news-') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.HERMES_PUBLISHER_LOGIN != '' &&
+      github.event.pull_request.user.login == vars.HERMES_PUBLISHER_LOGIN &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_BRANCH: ${{ github.head_ref }}
+    steps:
+      - name: 검사한 뉴스 파일 한 건만 발행
+        run: |
+          set -euo pipefail
+          slug="${HEAD_BRANCH#content/}"
+          [[ "$slug" =~ ^hermes-news-([0-9]{4})-([0-9]{2})-[0-9]{2}-(am|pm)$ ]]
+          path="src/content/agent/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/$slug.md"
+          files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=2")
+          jq -e --arg path "$path" '
+            length == 1 and .[0].filename == $path and .[0].status == "added"
+          ' <<< "$files" >/dev/null
+          gh api --method PUT "repos/$REPO/pulls/$PR_NUMBER/merge" \
+            -f sha="$HEAD_SHA" -f merge_method=squash --jq '.merged' | grep -x true
