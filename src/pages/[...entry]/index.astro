@@ -260,6 +260,9 @@ const tagHref = (tag: string) =>
         </div>
 
         <div id="article" class="app-prose entry-body">
+          <p data-pagefind-ignore>
+            <a href={routes.glossary()}>{t.nav.glossary}</a>
+          </p>
           <div data-variant="original">
             <Content />
           </div>
