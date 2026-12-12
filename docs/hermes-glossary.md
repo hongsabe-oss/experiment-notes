@@ -4,9 +4,8 @@ Hermes가 새 용어를 보내면 4wave가 항목 한 건을 GitHub PR로 등록
 
 ## 처음 한 번 설정
 
-1. Hermes 수신 Worker를 운영에 배포하고 [Hermes 뉴스 연결 안내](hermes-news.md#1-github와-cloudflare-준비)의 서명 키와 GitHub 토큰을 설정한다. Worker의 토큰에는 이 저장소의 **Contents**, **Pull requests** 쓰기 권한이 필요하다. 용어집에만 연결한다면 뉴스 자동 병합 변수는 필요 없다.
-2. Hostinger의 Hermes에 최신 [전송 스크립트](../scripts/send-hermes-news.mjs)를 저장한다. 뉴스 작업에서 이미 쓰는 경우 같은 위치의 스크립트를 교체한다. 이 예시는 `$HOME/.config/4wave/send-hermes-news.mjs`를 쓴다.
-3. Hermes 작업에 `INGEST_HMAC_SECRET`을 주입한다. 비밀값 파일을 사용한다면 [기존 안내](hermes-news.md#2-hostinger-hermes에-전송-스크립트-준비)에 따라 준비한다.
+1. [GitHub와 Cloudflare 설정](hermes-news.md#1-github와-cloudflare-준비)에 따라 운영 Worker에 `INGEST_GITHUB_TOKEN`과 `INGEST_HMAC_SECRET`을 등록한다. 용어집만 연결한다면 `HERMES_PUBLISHER_LOGIN`은 비워 둔다.
+2. [Hostinger 앱별 설치 방법](hermes-news.md#2-hostinger-hermes에-전송-스크립트-준비)에 따라 [전송 스크립트](../scripts/send-hermes-news.mjs)를 저장하고, Hermes 작업에서 서명 키를 읽을 수 있는지 확인한다.
 
 ## Hermes 작업에 추가
 
@@ -26,7 +25,7 @@ Hermes가 새 용어를 보내면 4wave가 항목 한 건을 GitHub PR로 등록
 }
 ```
 
-`/path/to/term.json`은 방금 저장한 파일 경로로 바꾼다.
+Managed apps에서 아래처럼 실행한다. 파일을 다른 위치에 저장했다면 실제 절대경로를 쓴다.
 
 ```bash
 node --env-file="$HOME/.config/4wave/ingest.env" \
@@ -34,7 +33,7 @@ node --env-file="$HOME/.config/4wave/ingest.env" \
   https://4wave.dev/api/ingest /path/to/term.json
 ```
 
-Hostinger가 작업 환경에 비밀값을 주입하면 `--env-file`을 뺀다. `HTTP 202`와 `pr_url`이 나오면 GitHub에 접수된 상태다. 같은 슬러그를 다시 보내면 기존 PR을 돌려준다. 풀이를 정정하려면 그 PR이나 병합된 항목 파일에서 고친다.
+서명 키 파일을 쓰는 경우 `node` 뒤에 `--env-file="$HOME/.config/4wave/ingest.env"`를 붙인다. `HTTP 202`와 `pr_url`이 나오면 GitHub에 접수된 상태다. 같은 슬러그를 다시 보내면 기존 PR을 돌려준다. 풀이를 정정하려면 그 PR이나 병합된 항목 파일에서 고친다.
 
 ## 검토와 공개
 
