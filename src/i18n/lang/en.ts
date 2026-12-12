@@ -11,6 +11,7 @@ export default {
     notes: "Notes",
     lab: "Lab",
     scrap: "Scrap",
+    glossary: "Glossary",
     categories: "Categories",
     all: "All",
   },

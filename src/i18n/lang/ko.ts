@@ -11,6 +11,7 @@ export default {
     notes: "노트",
     lab: "실험실",
     scrap: "스크랩",
+    glossary: "용어집",
     categories: "카테고리",
     all: "전체",
   },

@@ -62,6 +62,7 @@ export const routes = {
   rss: (lang: Lang = "ko") => `${pre(lang)}/rss.xml`,
   newsletter: () => `/subscribe`,
   about: () => `/about`,
+  glossary: () => `/glossary`,
   privacy: () => `/privacy`,
   licenses: () => `/licenses`,
   /** 댓글 원칙·삭제 요청(B-24) */

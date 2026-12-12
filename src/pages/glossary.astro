@@ -1,0 +1,29 @@
+---
+import { getEntry, render } from "astro:content";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import Main from "@/components/Main.astro";
+import config from "@/config";
+import Layout from "@/layouts/Layout.astro";
+
+export const prerender = true;
+
+const glossary = await getEntry("pages", "glossary");
+if (!glossary) throw new Error("src/content/pages/glossary.md가 없습니다.");
+const { Content } = await render(glossary);
+---
+
+<Layout
+  title={`${glossary.data.title} | ${config.site.title}`}
+  description={glossary.data.description}
+>
+  <Header />
+  <Main
+    pageTitle={glossary.data.title}
+    pageDesc={glossary.data.description}
+    class="app-prose"
+  >
+    <Content />
+  </Main>
+  <Footer />
+</Layout>

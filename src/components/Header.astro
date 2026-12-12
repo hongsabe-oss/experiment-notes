@@ -28,13 +28,14 @@ const pathWithoutTrailingSlash =
 const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
 const firstSegment = currentPath.split("/").filter(Boolean)[0] ?? "";
 
-// 주 메뉴: 화면 설계 C5의 홈 · 노트 · 실험실 · 스크랩(B-16). 주소는 routes.ts에서.
+// 주 메뉴 주소는 routes.ts에서 가져온다.
 // 그 목록 화면이면 aria-current="page", 그 아래 글이면 "true"(지금 있는 갈래).
 const menu = [
   { key: "", label: t.nav.home, href: routes.home() },
   { key: TYPES.note.path, label: t.nav.notes, href: routes.type("note") },
   { key: TYPES.lab.path, label: t.nav.lab, href: routes.type("lab") },
   { key: TYPES.scrap.path, label: t.nav.scrap, href: routes.type("scrap") },
+  { key: "glossary", label: t.nav.glossary, href: routes.glossary() },
 ];
 const currentOf = (key: string, href: string) =>
   currentPath === href || (key === "" && currentPath === "")
