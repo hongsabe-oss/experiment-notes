@@ -1,5 +1,5 @@
 ---
-import { getEntry, render } from "astro:content";
+import { getCollection, getEntry, render } from "astro:content";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
 import Main from "@/components/Main.astro";
@@ -11,6 +11,14 @@ export const prerender = true;
 const glossary = await getEntry("pages", "glossary");
 if (!glossary) throw new Error("src/content/pages/glossary.md가 없습니다.");
 const { Content } = await render(glossary);
+const approved = await getCollection(
+  "pages",
+  entry => entry.id.startsWith("glossary/") && entry.data.status === "approved"
+);
+approved.sort((a, b) => a.data.title.localeCompare(b.data.title, "ko"));
+const terms = await Promise.all(
+  approved.map(async entry => ({ entry, ...(await render(entry)) }))
+);
 ---
 
 <Layout
@@ -24,6 +32,18 @@ const { Content } = await render(glossary);
     class="app-prose"
   >
     <Content />
+    {
+      terms.map(({ entry, Content: Source }) => (
+        <>
+          <h2 id={`term-${entry.id.slice("glossary/".length)}`}>
+            {entry.data.title}
+          </h2>
+          <p>{entry.data.description}</p>
+          <p>AI 작성 · 작성자 검토</p>
+          <Source />
+        </>
+      ))
+    }
   </Main>
   <Footer />
 </Layout>

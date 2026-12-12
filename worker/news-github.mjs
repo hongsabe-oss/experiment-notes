@@ -1,7 +1,7 @@
 const repo = "hongsabe-oss/experiment-notes";
 const owner = repo.split("/")[0];
 
-export async function openNewsPullRequest(token, entry) {
+export async function openContentPullRequest(token, entry, pullRequest) {
   async function github(path, method = "GET", body, allowMissing = false) {
     const response = await fetch(
       `https://api.github.com/repos/${repo}${path}`,
@@ -11,7 +11,7 @@ export async function openNewsPullRequest(token, entry) {
           Accept: "application/vnd.github+json",
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          "User-Agent": "4wave-news-ingest",
+          "User-Agent": "4wave-ingest",
         },
         redirect: "error",
         signal: AbortSignal.timeout(15_000),
@@ -20,7 +20,7 @@ export async function openNewsPullRequest(token, entry) {
     );
     if (allowMissing && response.status === 404) return null;
     if (!response.ok)
-      throw new Error(`GitHub 뉴스 발행 요청 실패 (${response.status})`);
+      throw new Error(`GitHub 게시 요청 실패 (${response.status})`);
     return response.json();
   }
 
@@ -56,10 +56,16 @@ export async function openNewsPullRequest(token, entry) {
     });
   }
   const pr = await github("/pulls", "POST", {
-    title: `Hermes 뉴스 · ${entry.slug}`,
-    body: "Hermes가 수집한 뉴스 요약 한 건입니다. 출처는 글에 들어 있습니다.",
+    ...pullRequest,
     head: branch,
     base: "main",
   });
   return pr.html_url;
+}
+
+export function openNewsPullRequest(token, entry) {
+  return openContentPullRequest(token, entry, {
+    title: `Hermes 뉴스 · ${entry.slug}`,
+    body: "Hermes가 수집한 뉴스 요약 한 건입니다. 출처는 글에 들어 있습니다.",
+  });
 }

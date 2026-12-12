@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout } from "node:timers/promises";
 
 const [endpoint, argument] = process.argv.slice(2);
-const agent = "hermes-news";
+const newsAgent = "hermes-news";
 const secret = process.env.INGEST_HMAC_SECRET;
 const keyPattern = /^[a-zA-Z0-9_-]{16,100}$/;
 
@@ -26,6 +26,7 @@ async function main() {
     );
   }
   const statusKey = argument.startsWith("--status=") ? argument.slice(9) : null;
+  let agent = newsAgent;
   let body = "";
   if (statusKey !== null) {
     if (!keyPattern.test(statusKey))
@@ -33,39 +34,52 @@ async function main() {
     url.pathname += `/${statusKey}`;
   } else {
     const data = JSON.parse(await readFile(argument, "utf8"));
-    if (
-      typeof data.collected_at !== "string" ||
-      !/(?:Z|[+-]\d{2}:\d{2})$/.test(data.collected_at) ||
-      !Number.isFinite(Date.parse(data.collected_at))
-    ) {
-      throw new Error("collected_at에 수집 완료 시각과 시간대를 넣어 주세요.");
+    if (data.kind === "glossary") {
+      agent = "hermes-glossary";
+      body = JSON.stringify(data);
+    } else {
+      body = makeNewsBody(data);
     }
-    const date = new Date(data.collected_at);
-    const parts = Object.fromEntries(
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        hourCycle: "h23",
-      })
-        .formatToParts(date)
-        .map(({ type, value }) => [type, value])
-    );
-    const run = `${parts.year}-${parts.month}-${parts.day}-${Number(parts.hour) < 12 ? "am" : "pm"}`;
-    const key = createHash("sha256").update(`${agent}/${run}`).digest("hex");
-    body = JSON.stringify({
-      ...data,
-      agent_id: agent,
-      kind: "digest",
-      lang: "ko",
-      run_id: run,
-      idempotency_key: key,
-    });
-    console.log(`접수키: ${key}`);
   }
 
+  return send(url, statusKey, agent, body);
+}
+
+function makeNewsBody(data) {
+  if (
+    typeof data.collected_at !== "string" ||
+    !/(?:Z|[+-]\d{2}:\d{2})$/.test(data.collected_at) ||
+    !Number.isFinite(Date.parse(data.collected_at))
+  ) {
+    throw new Error("collected_at에 수집 완료 시각과 시간대를 넣어 주세요.");
+  }
+  const date = new Date(data.collected_at);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Seoul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(date)
+      .map(({ type, value }) => [type, value])
+  );
+  const run = `${parts.year}-${parts.month}-${parts.day}-${Number(parts.hour) < 12 ? "am" : "pm"}`;
+  const key = createHash("sha256").update(`${newsAgent}/${run}`).digest("hex");
+  console.log(`접수키: ${key}`);
+  return JSON.stringify({
+    ...data,
+    agent_id: newsAgent,
+    kind: "digest",
+    lang: "ko",
+    run_id: run,
+    idempotency_key: key,
+  });
+}
+
+async function send(url, statusKey, agent, body) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const signature = createHmac("sha256", secret)
@@ -109,7 +123,7 @@ try {
   process.exitCode = await main();
 } catch (error) {
   console.error(
-    error instanceof Error ? error.message : "뉴스 전송에 실패했습니다."
+    error instanceof Error ? error.message : "전송에 실패했습니다."
   );
   process.exitCode = 1;
 }

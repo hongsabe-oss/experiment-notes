@@ -1,7 +1,8 @@
 import { ZodError } from "zod";
 import { routes } from "../src/data/routes.ts";
 import { agentId, day, keyPattern, makeEntry } from "./news-entry.mjs";
-import { openNewsPullRequest } from "./news-github.mjs";
+import { glossaryAgentId, makeGlossaryEntry } from "./glossary-entry.mjs";
+import { openContentPullRequest, openNewsPullRequest } from "./news-github.mjs";
 
 const endpoint = routes.ingest();
 const encoder = new TextEncoder();
@@ -71,6 +72,7 @@ export default {
       return reply({ error: "발행 설정을 사용할 수 없습니다." }, 503);
     }
     const agent = request.headers.get("X-Agent-Id");
+    const glossaryPost = post && agent === glossaryAgentId;
     const timestamp = request.headers.get("X-Timestamp") ?? "";
     const signature = /^sha256=([0-9a-f]{64})$/.exec(
       request.headers.get("X-Signature") ?? ""
@@ -79,7 +81,7 @@ export default {
     const unauthorized = () =>
       reply({ error: "서명 또는 요청 시각이 올바르지 않습니다." }, 401);
     if (
-      agent !== agentId ||
+      (agent !== agentId && !glossaryPost) ||
       !/^\d{10}$/.test(timestamp) ||
       Math.abs(now - Number(timestamp) * 1000) > 300_000 ||
       !signature
@@ -101,7 +103,7 @@ export default {
         const input = JSON.parse(
           new TextDecoder("utf-8", { fatal: true }).decode(body)
         );
-        entry = makeEntry(input);
+        entry = glossaryPost ? makeGlossaryEntry(input) : makeEntry(input);
       } catch (error) {
         if (error instanceof ZodError)
           return reply(
@@ -124,6 +126,21 @@ export default {
           );
         }
         throw error;
+      }
+      if (glossaryPost) {
+        try {
+          const prUrl = await openContentPullRequest(
+            env.INGEST_GITHUB_TOKEN,
+            entry,
+            {
+              title: `Hermes 용어 제안 · ${entry.title}`,
+              body: "출처와 풀이를 검토하고 항목의 상태를 approved로 바꾼 뒤 병합해 주세요.",
+            }
+          );
+          return reply({ status: "queued", pr_url: prUrl }, 202);
+        } catch {
+          return reply({ error: "용어 제안 PR을 만들지 못했습니다." }, 503);
+        }
       }
       return queue(env).fetch("https://queue/submit", {
         method: "POST",

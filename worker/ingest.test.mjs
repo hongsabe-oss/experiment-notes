@@ -162,3 +162,83 @@ test("서명된 뉴스 접수부터 중복 확인, 예약 PR 생성·공개 상�
     url: receipt.url,
   });
 });
+
+test("서명된 Hermes 용어 제안은 초안 PR을 만들고 재전송 시 기존 PR을 돌려준다", async t => {
+  const secret = "local-glossary-key";
+  const prUrl = "https://github.com/example/site/pull/2";
+  const term = {
+    kind: "glossary",
+    slug: "http",
+    title: "HTTP (Hypertext Transfer Protocol)",
+    definition:
+      "브라우저와 웹 서버가 데이터를 요청하고 응답할 때 쓰는 약속이에요.",
+    source_url: "https://example.com/http?a=1&b=2",
+  };
+  const send = (data, key = secret) => {
+    const body = JSON.stringify(data);
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = createHmac("sha256", key)
+      .update(`${timestamp}.${body}`)
+      .digest("hex");
+    return worker.fetch(
+      new Request("https://4wave.dev/api/ingest", {
+        method: "POST",
+        body,
+        headers: {
+          "X-Agent-Id": "hermes-glossary",
+          "X-Timestamp": timestamp,
+          "X-Signature": `sha256=${signature}`,
+        },
+      }),
+      { INGEST_HMAC_SECRET: secret, INGEST_GITHUB_TOKEN: "test" }
+    );
+  };
+
+  assert.equal((await send(term, "wrong-key")).status, 401);
+  assert.equal((await send({ ...term, slug: "../about" })).status, 400);
+  assert.equal(
+    (await send({ ...term, source_url: "javascript:alert(1)" })).status,
+    400
+  );
+
+  let created = false;
+  let written = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const { pathname } = new URL(url);
+    const path = pathname.replace("/repos/hongsabe-oss/experiment-notes", "");
+    if (path === "/pulls" && options.method === "GET")
+      return Response.json(created ? [{ html_url: prUrl }] : []);
+    if (path === "/git/ref/heads/main")
+      return Response.json({ object: { sha: "main-sha" } });
+    if (path === "/git/refs") return Response.json({}, { status: 201 });
+    if (path === "/git/ref/heads/content/hermes-glossary-http")
+      return Response.json({}, { status: 404 });
+    if (path === "/contents/src/content/pages/glossary/http.md") {
+      if (options.method === "GET") return Response.json({}, { status: 404 });
+      const file = JSON.parse(options.body);
+      const markdown = Buffer.from(file.content, "base64").toString("utf8");
+      const [, frontmatter, body] = markdown.split(/^---\n/m);
+      assert.deepEqual(parse(frontmatter), {
+        title: term.title,
+        description: term.definition,
+        status: "draft",
+      });
+      assert.match(
+        body,
+        /\[출처\]\(<https:\/\/example\.com\/http\?a=1&amp;b=2>\)/
+      );
+      written++;
+      return Response.json({}, { status: 201 });
+    }
+    assert.equal(path, "/pulls");
+    assert.equal(JSON.parse(options.body).head, "content/hermes-glossary-http");
+    created = true;
+    return Response.json({ html_url: prUrl }, { status: 201 });
+  });
+  const accepted = await send(term);
+  assert.equal(accepted.status, 202);
+  const result = { status: "queued", pr_url: prUrl };
+  assert.deepEqual(await accepted.json(), result);
+  assert.deepEqual(await (await send(term)).json(), result);
+  assert.equal(written, 1);
+});
