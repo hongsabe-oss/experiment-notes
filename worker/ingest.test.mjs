@@ -204,6 +204,7 @@ test("서명된 Hermes 용어 제안은 초안 PR을 만들고 재전송 시 기
   let created = false;
   let written = 0;
   t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.redirect, "manual");
     const { pathname } = new URL(url);
     const path = pathname.replace("/repos/hongsabe-oss/experiment-notes", "");
     if (path === "/pulls" && options.method === "GET")
