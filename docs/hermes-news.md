@@ -86,9 +86,8 @@ Hermes의 예약 작업 목록에서 기존 뉴스 수집 작업을 연다. 두 
 아래는 Managed apps에서 예약 작업의 마지막에 실행할 명령이다. JSON을 다른 경로에 저장했다면 실제 절대경로를 쓴다.
 
 ```bash
-node --env-file="$HOME/.config/4wave/ingest.env" \
-  "$HOME/.config/4wave/send-hermes-news.mjs" \
-  https://4wave.dev/api/ingest /path/to/news-result.json
+node /opt/data/send-hermes-news.mjs \
+  https://4wave.dev/api/ingest /opt/data/news-result.json
 ```
 
 전송 스크립트는 `collected_at`의 한국 날짜와 오전·오후 구분으로 접수키를 만든다. 새 결과는 묶음별로 한 번 보내고, 전송 실패를 재시도할 때는 같은 JSON 파일을 쓴다.
@@ -100,8 +99,7 @@ node --env-file="$HOME/.config/4wave/ingest.env" \
 3. [스크랩 보드](https://4wave.dev/scrap)의 **에이전트 요약 · AI 생성** 영역에서 글과 출처를 확인한다. 접수 후 7일 동안은 같은 명령으로 상태도 조회할 수 있다.
 
    ```bash
-   node --env-file="$HOME/.config/4wave/ingest.env" \
-     "$HOME/.config/4wave/send-hermes-news.mjs" \
+   node /opt/data/send-hermes-news.mjs \
      https://4wave.dev/api/ingest --status=발급받은접수키
    ```
 

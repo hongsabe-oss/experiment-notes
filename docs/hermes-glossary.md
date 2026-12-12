@@ -28,9 +28,8 @@ Hermes가 새 용어를 보내면 4wave가 항목 한 건을 GitHub PR로 등록
 Managed apps에서 아래처럼 실행한다. 파일을 다른 위치에 저장했다면 실제 절대경로를 쓴다.
 
 ```bash
-node --env-file="$HOME/.config/4wave/ingest.env" \
-  "$HOME/.config/4wave/send-hermes-news.mjs" \
-  https://4wave.dev/api/ingest /path/to/term.json
+node /opt/data/send-hermes-news.mjs \
+  https://4wave.dev/api/ingest /opt/data/term.json
 ```
 
 서명 키 파일을 쓰는 경우 `node` 뒤에 `--env-file="$HOME/.config/4wave/ingest.env"`를 붙인다. `HTTP 202`와 `pr_url`이 나오면 GitHub에 접수된 상태다. 같은 슬러그를 다시 보내면 기존 PR을 돌려준다. 풀이를 정정하려면 그 PR이나 병합된 항목 파일에서 고친다.

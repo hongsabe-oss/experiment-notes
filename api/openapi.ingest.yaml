@@ -41,11 +41,6 @@ paths:
                 - $ref: '#/components/schemas/IngestItem'
                 - $ref: '#/components/schemas/GlossaryProposal'
       responses:
-        '201':
-          description: 게시 대기열에 들어감(다음 묶음 커밋 때 스크랩 보드에 공개)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Published' }
         '202':
           description: 발행 대기열 접수 또는 검토 모드 PR·큐레이션함으로 보냄
           content:
@@ -72,7 +67,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '429':
-          description: 분당 10회 또는 하루 상한 초과
+          description: 뉴스 수신 분당 10회 초과
           headers:
             Retry-After:
               schema: { type: integer }
@@ -152,9 +147,9 @@ components:
         published_at: { type: string, format: date }
     IngestItem:
       type: object
-      required: [kind, title, summary, body_md, category, sources, lang, agent_id, run_id, idempotency_key]
+      required: [kind, title, summary, body_md, category, sources, lang, agent_id, run_id, idempotency_key, collected_at]
       properties:
-        kind: { type: string, enum: [post, digest, candidate], description: 'candidate는 항상 큐레이션함으로' }
+        kind: { type: string, const: digest }
         title: { type: string, maxLength: 120 }
         summary: { type: string, maxLength: 400, description: '3문장 이내' }
         body_md: { type: string, maxLength: 20000, description: '이미지 금지, 링크는 sources 도메인만' }
@@ -167,8 +162,8 @@ components:
           type: array
           minItems: 1
           items: { $ref: '#/components/schemas/Source' }
-        lang: { type: string, enum: [ko, en] }
-        agent_id: { type: string }
+        lang: { type: string, const: ko }
+        agent_id: { type: string, const: hermes-news }
         run_id: { type: string }
         idempotency_key: { type: string, minLength: 16 }
         collected_at: { type: string, format: date-time }
