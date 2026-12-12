@@ -13,7 +13,7 @@ export async function openContentPullRequest(token, entry, pullRequest) {
           "Content-Type": "application/json",
           "User-Agent": "4wave-ingest",
         },
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(15_000),
         body: body === undefined ? undefined : JSON.stringify(body),
       }
