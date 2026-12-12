@@ -10,6 +10,7 @@ export interface UIStrings {
     notes: string;
     lab: string;
     scrap: string;
+    glossary: string;
     /** 카테고리 메뉴(B-16) */
     categories: string;
     all: string;
