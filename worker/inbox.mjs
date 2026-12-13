@@ -151,7 +151,6 @@ export class Inbox {
           400
         );
       }
-      console.error("수집함 발행 PR 요청 실패", id, error);
       return inboxReply(
         {
           error: "발행 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.",
@@ -198,8 +197,7 @@ export class Inbox {
         status: pull.state === "closed" ? "closed" : "submitted",
         pr,
       });
-    } catch (error) {
-      console.error("수집함 발행 상태 확인 실패", id, error);
+    } catch {
       return inboxReply(
         {
           error: "발행 상태를 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.",

@@ -193,12 +193,6 @@ components:
         publish_after: { type: string, format: date-time, description: 'PR을 만드는 가장 이른 시각' }
         pr_url: { type: string, format: uri }
         reason: { type: string, description: '검토 모드·검사 실패·후보 등 사유' }
-    Duplicate:
-      type: object
-      required: [status, existing_url]
-      properties:
-        status: { type: string, const: duplicate }
-        existing_url: { type: string, format: uri }
     ValidationError:
       type: object
       required: [error, errors]
