@@ -354,7 +354,8 @@ export const prerender = true;
   a {
     color: var(--red-pen-deep);
   }
-  :focus-visible {
+  :focus-visible,
+  #items :global(button:focus-visible) {
     outline: var(--focus-ring-width) solid var(--ink);
     outline-offset: var(--focus-ring-offset);
   }
@@ -371,7 +372,7 @@ export const prerender = true;
     list-style: none;
     padding: 0;
   }
-  li,
+  #items :global(li),
   dialog {
     background: var(--surface);
     color: var(--ink);
@@ -386,6 +387,7 @@ export const prerender = true;
     width: min(var(--measure), 94vw);
   }
   button,
+  #items :global(button),
   input,
   select,
   textarea {
@@ -398,7 +400,8 @@ export const prerender = true;
     padding-inline: var(--space-2);
   }
 
-  button {
+  button,
+  #items :global(button) {
     cursor: pointer;
   }
   button[aria-pressed="true"],
