@@ -1,0 +1,420 @@
+---
+import { CATEGORIES } from "@/data/taxonomy";
+import { routes } from "@/data/routes";
+import "@/styles/tokens.css";
+
+export const prerender = true;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>작성자 수집함</title>
+  </head>
+  <body>
+    <main data-api={routes.inboxApi()} data-pagefind-ignore>
+      <h1>작성자 수집함</h1>
+      <p>헤르메스가 모아 온 기사와 용어를 확인하고, 고른 항목만 등록하세요.</p>
+      <div class="controls" aria-label="항목 유형">
+        <button type="button" data-kind="article" aria-pressed="true"
+          >기사</button
+        >
+        <button type="button" data-kind="glossary" aria-pressed="false"
+          >용어</button
+        >
+      </div>
+      <p id="list-status" role="status">수집함을 여는 중입니다.</p>
+      <ul id="items"></ul>
+      <button id="more" type="button" hidden>더 보기</button>
+
+      <dialog aria-labelledby="entry-heading">
+        <div class="controls">
+          <h2 id="entry-heading">항목 확인</h2>
+          <button id="close" type="button">닫기</button>
+        </div>
+        <p>
+          <a id="original" target="_blank" rel="noopener noreferrer"
+            >원문 보기</a>
+        </p>
+        <p id="source-info" hidden></p>
+        <form>
+          <label
+            >제목 <input
+              name="title"
+              required
+              minlength="2"
+              maxlength="120"
+            /></label
+          >
+          <label
+            ><span id="summary-label">요약</span>
+            <textarea
+              name="summary"
+              rows="4"
+              required
+              minlength="10"
+              maxlength="400"></textarea>
+          </label>
+          <fieldset id="article-fields">
+            <legend>스크랩 정보</legend>
+            <label
+              >카테고리
+              <select name="category">
+                {
+                  Object.entries(CATEGORIES).map(([key, value]) => (
+                    <option value={key}>{value.ko}</option>
+                  ))
+                }
+              </select>
+            </label>
+            <label
+              >내 한마디 <textarea name="comment" rows="2" maxlength="280"
+              ></textarea></label
+            >
+          </fieldset>
+          <label id="glossary-field"
+            >출처 주소 <input name="sourceUrl" type="url" /></label
+          >
+          <button id="register" type="submit">등록</button>
+        </form>
+        <div id="result" hidden>
+          <p>등록한 내용으로 발행을 요청했습니다.</p>
+          <div class="controls">
+            <button id="refresh" type="button">발행 상태 확인</button>
+            <button id="retry" type="button" hidden>발행 다시 요청</button>
+            <a id="publication" hidden></a>
+          </div>
+        </div>
+        <p id="entry-status" role="status"></p>
+      </dialog>
+    </main>
+  </body>
+</html>
+
+<script>
+  type Item = {
+    id: string;
+    kind: "article" | "glossary";
+    title: string;
+    summary: string;
+    sourceUrl: string;
+    publisher?: string;
+    sourceDate?: string;
+    category?: string;
+    status: string;
+  };
+  type Status = { error?: string; status?: string; pr?: string; url?: string };
+  type Listing = { items: Item[]; next: number | null };
+
+  const main = document.querySelector("main")!;
+  const endpoint = main.dataset.api!;
+  const list = document.querySelector<HTMLUListElement>("#items")!;
+  const listStatus = document.querySelector("#list-status")!;
+  const more = document.querySelector<HTMLButtonElement>("#more")!;
+  const dialog = document.querySelector("dialog")!;
+  const form = document.querySelector("form")!;
+  const original = document.querySelector<HTMLAnchorElement>("#original")!;
+  const sourceInfo =
+    document.querySelector<HTMLParagraphElement>("#source-info")!;
+  const result = document.querySelector<HTMLDivElement>("#result")!;
+  const refresh = document.querySelector<HTMLButtonElement>("#refresh")!;
+  const retry = document.querySelector<HTMLButtonElement>("#retry")!;
+  const publication =
+    document.querySelector<HTMLAnchorElement>("#publication")!;
+  const entryStatus = document.querySelector("#entry-status")!;
+  const register = document.querySelector<HTMLButtonElement>("#register")!;
+  const types = [
+    ...document.querySelectorAll<HTMLButtonElement>("[data-kind]"),
+  ];
+  const title = form.querySelector<HTMLInputElement>("[name=title]")!;
+  const summary = form.querySelector<HTMLTextAreaElement>("[name=summary]")!;
+  const comment = form.querySelector<HTMLTextAreaElement>("[name=comment]")!;
+  const category = form.querySelector<HTMLSelectElement>("[name=category]")!;
+  const sourceUrl = form.querySelector<HTMLInputElement>("[name=sourceUrl]")!;
+  const articleFields =
+    document.querySelector<HTMLFieldSetElement>("#article-fields")!;
+  const glossaryField =
+    document.querySelector<HTMLLabelElement>("#glossary-field")!;
+
+  let items: Item[] = [];
+  let next: number | null = null;
+  let kind = "article";
+  let selected: Item;
+  let busy = false;
+  let opener: HTMLButtonElement;
+
+  async function request<T>(
+    query = "",
+    values?: Record<string, FormDataEntryValue>
+  ) {
+    const response = await fetch(endpoint + query, {
+      redirect: "error",
+      ...(values !== undefined && {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: selected.id, values }),
+      }),
+    });
+    if (response.status === 403)
+      throw new Error("로그인 시간이 지났습니다. 페이지를 다시 열어 주세요.");
+    const payload = (await response.json()) as T & Status;
+    if (!response.ok && payload.status !== "retry")
+      throw new Error(payload.error ?? "요청을 처리하지 못했습니다.");
+    return payload;
+  }
+
+  function renderList() {
+    const activeId = (document.activeElement as HTMLElement | null)?.dataset
+      .item;
+    list.replaceChildren();
+    const shown = items.filter(item => item.kind === kind);
+    listStatus.textContent = shown.length
+      ? ""
+      : "현재 목록에 표시할 항목이 없습니다.";
+    more.hidden = next === null;
+    for (const item of shown) {
+      const row = document.createElement("li");
+      const heading = document.createElement("strong");
+      heading.textContent = item.title;
+      const info = document.createElement("p");
+      info.textContent =
+        item.summary ||
+        "기사별 요약이 없습니다. 원문을 보고 요약을 작성해 주세요.";
+      const open = document.createElement("button");
+      open.type = "button";
+      open.dataset.item = item.id;
+      open.textContent =
+        item.status === "pending" ? "열어서 확인" : "발행 상태 보기";
+      open.setAttribute("aria-label", open.textContent + " · " + item.title);
+      open.addEventListener("click", () => openItem(item, open));
+      row.append(heading, info, open);
+      list.append(row);
+      if (activeId === item.id) open.focus();
+    }
+  }
+
+  async function load(before: number | null) {
+    more.disabled = true;
+    try {
+      const page = await request<Listing>(
+        before === null ? "" : "?before=" + before
+      );
+      items = before === null ? page.items : [...items, ...page.items];
+      next = page.next;
+      renderList();
+    } catch (error) {
+      listStatus.textContent =
+        error instanceof Error ? error.message : "수집함을 열 수 없습니다.";
+    } finally {
+      more.disabled = false;
+    }
+  }
+
+  function showResult(status: Status) {
+    form.hidden = true;
+    result.hidden = false;
+    retry.hidden = status.status !== "retry";
+    const messages: Record<string, string> = {
+      submitted: "발행 중입니다. 검사 뒤에 공개됩니다.",
+      deploying: "검사가 끝났습니다. 운영 사이트에 반영하는 중입니다.",
+      published: "공개 완료",
+      closed: "발행 요청이 닫혔습니다. 발행 기록에서 이유를 확인해 주세요.",
+      retry: "등록한 내용으로 발행을 다시 요청할 수 있습니다.",
+    };
+    entryStatus.textContent =
+      status.error ??
+      messages[status.status ?? ""] ??
+      "발행 상태를 확인해 주세요.";
+    const href = status.url ?? status.pr;
+    publication.hidden = !href;
+    if (href) {
+      publication.href = href;
+      publication.textContent = status.url ? "공개 글 보기" : "발행 기록 보기";
+    }
+  }
+
+  async function update(values?: Record<string, FormDataEntryValue>) {
+    if (busy) return;
+    const item = selected;
+    busy = true;
+    for (const button of [refresh, register, retry]) button.disabled = true;
+    entryStatus.textContent =
+      values === undefined ? "상태를 확인하는 중입니다." : "등록하는 중입니다.";
+    try {
+      const status = await request<Status>(
+        values === undefined ? "?id=" + selected.id : "",
+        values
+      );
+      if (status.status && status.status !== "pending") {
+        const firstSubmission =
+          item.status === "pending" && values !== undefined;
+        item.status = status.status;
+        if (selected === item && dialog.open) {
+          showResult(status);
+          if (firstSubmission) refresh.focus();
+        }
+      }
+    } catch (error) {
+      if (selected === item && dialog.open) {
+        entryStatus.textContent =
+          error instanceof Error ? error.message : "요청에 실패했습니다.";
+      }
+    } finally {
+      busy = false;
+      for (const button of [refresh, register, retry]) button.disabled = false;
+      if (!dialog.open) renderList();
+    }
+  }
+
+  function openItem(item: Item, button: HTMLButtonElement) {
+    if (busy) return;
+    selected = item;
+    opener = button;
+    const article = item.kind === "article";
+    entryStatus.textContent = "";
+    publication.hidden = true;
+    retry.hidden = true;
+    form.reset();
+    form.hidden = item.status !== "pending";
+    result.hidden = !form.hidden;
+    original.href = item.sourceUrl;
+    sourceInfo.textContent = [item.publisher, item.sourceDate]
+      .filter(Boolean)
+      .join(" · ");
+    sourceInfo.hidden = !article;
+    title.value = item.title;
+    title.minLength = article ? 2 : 1;
+    summary.value = item.summary;
+    document.querySelector("#summary-label")!.textContent = article
+      ? "요약"
+      : "풀이";
+    category.value = item.category ?? "";
+    articleFields.hidden = !article;
+    articleFields.disabled = !article;
+    comment.required = article;
+    glossaryField.hidden = article;
+    sourceUrl.required = !article;
+    sourceUrl.value = item.sourceUrl;
+    dialog.showModal();
+    if (item.status !== "pending") void update();
+  }
+
+  for (const button of types) {
+    button.addEventListener("click", () => {
+      kind = button.dataset.kind!;
+      for (const type of types)
+        type.setAttribute("aria-pressed", String(type === button));
+      renderList();
+    });
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    void update(Object.fromEntries(new FormData(form)));
+  });
+  document
+    .querySelector("#close")!
+    .addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    opener.focus();
+    if (selected.status !== "pending") renderList();
+  });
+  refresh.addEventListener("click", () => void update());
+  retry.addEventListener("click", () => void update({}));
+  more.addEventListener("click", () => void load(next));
+  void load(null);
+</script>
+
+<style>
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  main {
+    max-inline-size: var(--measure);
+    margin: var(--space-10) auto;
+    padding-inline: var(--space-4);
+  }
+
+  h1 {
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+  }
+  h2 {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+  }
+  a {
+    color: var(--red-pen-deep);
+  }
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--ink);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .controls {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  ul {
+    display: grid;
+    gap: var(--space-4);
+    list-style: none;
+    padding: 0;
+  }
+  li,
+  dialog {
+    background: var(--surface);
+    color: var(--ink);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-card);
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  dialog {
+    box-sizing: border-box;
+    width: min(var(--measure), 94vw);
+  }
+  button,
+  input,
+  select,
+  textarea {
+    color: inherit;
+    background: var(--surface);
+    border: var(--stroke) solid var(--ink);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    min-height: 44px;
+    padding-inline: var(--space-2);
+  }
+
+  button {
+    cursor: pointer;
+  }
+  button[aria-pressed="true"],
+  button[type="submit"] {
+    background: var(--tile-butter);
+  }
+  form,
+  fieldset {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  label {
+    display: grid;
+    gap: var(--space-1);
+  }
+  [hidden] {
+    display: none;
+  }
+</style>

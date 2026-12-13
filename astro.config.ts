@@ -26,6 +26,7 @@ import config from "./astro-paper.config";
 import redirectsFile, {
   readPublishedPosts,
 } from "./src/integrations/redirects";
+import { routes } from "./src/data/routes";
 import { legacyPostRedirects } from "./src/data/redirects";
 import { readNoindexAgentPaths } from "./src/integrations/agentPages";
 
@@ -49,6 +50,7 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: page =>
+        new URL(page).pathname.replace(/\/+$/, "") !== routes.inbox() &&
         (config.features?.showArchives !== false ||
           !/\/archives\/?$/.test(page)) &&
         !legacyPaths.has(new URL(page).pathname.replace(/\/+$/, "")) &&

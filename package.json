@@ -33,6 +33,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.12",
     "dayjs": "^1.11.23",
+    "jose": "6.3.1",
     "lodash.kebabcase": "^4.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

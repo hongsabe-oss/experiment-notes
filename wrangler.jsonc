@@ -9,8 +9,9 @@
     "directory": "./dist",
     "html_handling": "drop-trailing-slash",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/ingest", "/api/ingest/*"]
+    "run_worker_first": ["/api/ingest", "/api/ingest/*", "/admin/inbox", "/admin/inbox/*", "/api/admin/inbox"]
   },
+  "vars": { "HERMES_INBOX_MODE": "review" },
   "durable_objects": {
     "bindings": [{ "name": "NEWS_QUEUE", "class_name": "NewsQueue" }]
   },
