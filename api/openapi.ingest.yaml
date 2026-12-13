@@ -94,7 +94,6 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/Published'
                   - $ref: '#/components/schemas/Queued'
-                  - $ref: '#/components/schemas/Duplicate'
         '401':
           description: 서명 오류
           content:
