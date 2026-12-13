@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const glossaryAgentId = "hermes-glossary";
 
-const payload = z.object({
+export const glossaryPayload = z.object({
   kind: z.literal("glossary"),
   slug: z
     .string()
@@ -23,8 +23,8 @@ const payload = z.object({
   source_url: z.url({ protocol: /^https$/ }).max(1500),
 });
 
-export function makeGlossaryEntry(data) {
-  const { slug, title, definition, source_url } = payload.parse(data);
+export function makeGlossaryEntry(data, status = "draft") {
+  const { slug, title, definition, source_url } = glossaryPayload.parse(data);
   const source = new URL(source_url);
   if (source.username || source.password) {
     throw new RangeError("출처 URL에서 인증 정보를 빼 주세요.");
@@ -42,7 +42,7 @@ export function makeGlossaryEntry(data) {
       "---",
       `title: ${JSON.stringify(title)}`,
       `description: ${JSON.stringify(definition)}`,
-      "status: draft",
+      `status: ${status}`,
       "---",
       "",
       `[출처](<${destination}>)`,

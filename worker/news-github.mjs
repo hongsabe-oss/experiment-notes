@@ -1,29 +1,33 @@
 const repo = "hongsabe-oss/experiment-notes";
 const owner = repo.split("/")[0];
 
-export async function openContentPullRequest(token, entry, pullRequest) {
-  async function github(path, method = "GET", body, allowMissing = false) {
-    const response = await fetch(
-      `https://api.github.com/repos/${repo}${path}`,
-      {
-        method,
-        headers: {
-          Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          "User-Agent": "4wave-ingest",
-        },
-        redirect: "manual",
-        signal: AbortSignal.timeout(15_000),
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }
-    );
-    if (allowMissing && response.status === 404) return null;
-    if (!response.ok)
-      throw new Error(`GitHub 게시 요청 실패 (${response.status})`);
-    return response.json();
-  }
+export async function requestGitHub(
+  token,
+  path,
+  method = "GET",
+  body,
+  allowMissing = false
+) {
+  const response = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+    method,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "4wave-ingest",
+    },
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (allowMissing && response.status === 404) return null;
+  if (!response.ok)
+    throw new Error(`GitHub 게시 요청 실패 (${response.status})`);
+  return response.json();
+}
 
+export async function openContentPullRequest(token, entry, pullRequest) {
+  const github = (path, ...args) => requestGitHub(token, path, ...args);
   const branch = `content/${entry.slug}`;
   const pulls = await github(
     `/pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}`

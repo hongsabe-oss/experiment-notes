@@ -17,7 +17,7 @@ const localDate = new Intl.DateTimeFormat("en-CA", {
   hourCycle: "h23",
 });
 
-const payload = z.object({
+export const newsPayload = z.object({
   kind: z.literal("digest"),
   lang: z.literal("ko"),
   agent_id: z.literal(agentId),
@@ -36,6 +36,7 @@ const payload = z.object({
         url: z.url({ protocol: /^https?$/ }).max(1500),
         publisher: z.string().trim().min(1).max(120),
         published_at: z.iso.date(),
+        summary: z.string().trim().min(10).max(400).optional(),
       })
     )
     .min(1)
@@ -49,7 +50,7 @@ function sourceUrl(value) {
 }
 
 export function makeEntry(data) {
-  const input = payload.parse(data);
+  const input = newsPayload.parse(data);
   const collected = Date.parse(input.collected_at);
   const parts = Object.fromEntries(
     localDate.formatToParts(collected).map(({ type, value }) => [type, value])

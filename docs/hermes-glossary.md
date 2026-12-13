@@ -1,10 +1,10 @@
 # Hostinger Hermes 용어집 연결
 
-Hermes가 새 용어를 보내면 4wave가 항목 한 건을 GitHub PR로 등록한다. 작성자가 풀이와 출처를 확인하고 승인한 용어는 사이트가 다시 빌드될 때 공개된다.
+Hermes가 새 용어를 보내면 4wave의 비공개 작성자 수집함에 쌓인다. 작성자가 풀이와 출처를 확인하고 등록한 용어는 사이트 배포 뒤 공개된다.
 
 ## 처음 한 번 설정
 
-1. [GitHub와 Cloudflare 설정](hermes-news.md#1-github와-cloudflare-준비)에 따라 운영 Worker에 `INGEST_GITHUB_TOKEN`과 `INGEST_HMAC_SECRET`을 등록한다. 용어집만 연결한다면 `HERMES_PUBLISHER_LOGIN`은 비워 둔다.
+1. [GitHub와 Cloudflare 설정](hermes-news.md#1-github와-cloudflare-준비)에 따라 운영 Worker에 `INGEST_GITHUB_TOKEN`과 `INGEST_HMAC_SECRET`을 등록한다. [작성자 수집함 로그인 설정](hermes-news.md#4-작성자-수집함-켜기)도 적용한다.
 2. [Hostinger 앱별 설치 방법](hermes-news.md#2-hostinger-hermes에-전송-스크립트-준비)에 따라 [전송 스크립트](../scripts/send-hermes-news.mjs)를 저장하고, Hermes 작업에서 서명 키를 읽을 수 있는지 확인한다.
 
 ## Hermes 작업에 추가
@@ -32,10 +32,10 @@ node /opt/data/send-hermes-news.mjs \
   https://4wave.dev/api/ingest /opt/data/term.json
 ```
 
-서명 키 파일을 쓰는 경우 `node` 뒤에 `--env-file="$HOME/.config/4wave/ingest.env"`를 붙인다. `HTTP 202`와 `pr_url`이 나오면 GitHub에 접수된 상태다. 같은 슬러그를 다시 보내면 기존 PR을 돌려준다. 풀이를 정정하려면 그 PR이나 병합된 항목 파일에서 고친다.
+서명 키 파일을 쓰는 경우 `node` 뒤에 `--env-file="$HOME/.config/4wave/ingest.env"`를 붙인다. `HTTP 202`와 `status: received`가 나오면 수집함에 접수된 상태다. 같은 슬러그가 다시 오면 기존 항목을 유지한다.
 
 ## 검토와 공개
 
-1. `pr_url`에서 `src/content/pages/glossary/<slug>.md`를 열고 풀이와 출처를 확인한다.
-2. 파일의 `status: draft`를 `status: approved`로 바꾸고 CI 통과 뒤 PR을 병합한다.
-3. 운영 배포 뒤 [용어집](https://4wave.dev/glossary)에서 새 항목을 확인한다.
+1. [작성자 수집함](https://4wave.dev/admin/inbox)에 로그인하고 **용어** 탭을 연다.
+2. 풀이와 출처를 확인하고 필요하면 고친 뒤 **등록**한다.
+3. **발행 상태 확인**에서 공개 완료를 확인한 뒤 **공개 글 보기**를 누른다.
